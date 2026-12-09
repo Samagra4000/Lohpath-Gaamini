@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="theme-color" content="#0f223d" />
   <title>RaiLog</title>
-<link rel="manifest" href="manifest.json" />
-<link rel="icon" href="icon.png" type="image/png" />
-<link rel="apple-touch-icon" href="icon.png" />
+
+  <!-- PWA Manifest & App Icons -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.png.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icon.png.png" />
 
   <!-- Leaflet Map Library -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -42,7 +44,7 @@
       flex-wrap: wrap;
       gap: 12px;
     }
-    h1 { font-size: 1.55rem; color: #0f172a; }
+    h1 { font-size: 1.6rem; color: #0f223d; letter-spacing: -0.02em; }
     .header-actions {
       display: flex;
       flex-wrap: wrap;
@@ -56,7 +58,7 @@
       font-weight: 600;
       font-size: 0.85rem;
     }
-    .btn-primary { background: #1d4ed8; color: white; }
+    .btn-primary { background: #0f223d; color: white; }
     .btn-secondary { background: #e2e8f0; color: #1e293b; }
     .btn-outline { background: white; color: #1e293b; border: 1px solid #cbd5e1; }
     .btn-danger { background: #fee2e2; color: #b91c1c; padding: 4px 10px; font-size: 0.78rem; }
@@ -126,7 +128,7 @@
     .bar-row { margin-bottom: 10px; }
     .bar-label { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; }
     .bar-track { background: #e2e8f0; height: 10px; border-radius: 6px; overflow: hidden; }
-    .bar-fill { background: #1d4ed8; height: 100%; border-radius: 6px; }
+    .bar-fill { background: #0f223d; height: 100%; border-radius: 6px; }
 
     /* Pie Chart */
     .chart-wrap {
@@ -177,7 +179,7 @@
     .log-list { display: grid; gap: 14px; }
     .trip-group {
       border: 1px solid #e2e8f0;
-      border-left: 5px solid #1d4ed8;
+      border-left: 5px solid #0f223d;
       border-radius: 10px;
       padding: 14px;
       background: #ffffff;
@@ -370,7 +372,7 @@
     ];
 
     const ZONE_COLORS = [
-      "#1d4ed8", "#f97316", "#10b981", "#8b5cf6", "#eab308",
+      "#0f223d", "#f97316", "#10b981", "#8b5cf6", "#eab308",
       "#ec4899", "#06b6d4", "#ef4444", "#84cc16", "#6366f1",
       "#14b8a6", "#f43f5e", "#a855f7", "#0ea5e9", "#d97706"
     ];
@@ -1142,7 +1144,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `railway_logbook_${today}.json`;
+      a.download = `railog_backup_${today}.json`;
       a.click();
       URL.revokeObjectURL(url);
     });
@@ -1165,7 +1167,7 @@
             saveAndRender();
           }
         } catch (err) {
-          alert("Could not read backup file. Make sure it is a valid .json backup exported from this app.");
+          alert("Could not read backup file. Make sure it is a valid .json backup exported from RaiLog.");
         }
         e.target.value = "";
       };
@@ -1192,6 +1194,11 @@
         saveAndRender();
       }
     });
+
+    // 10. Register Service Worker (enables Chrome "Install" on Android)
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js");
+    }
 
     // Start everything
     renderDashboard();
