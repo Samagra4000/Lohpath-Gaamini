@@ -139,11 +139,13 @@
         </div>
         <div>
           <label for="from">From Station</label>
-          <input type="text" id="from" placeholder="e.g., New Delhi (NDLS)" required />
+          <!-- EDIT 1: Connected to stationsList -->
+          <input type="text" id="from" list="stationsList" placeholder="e.g., New Delhi (NDLS)" required />
         </div>
         <div>
           <label for="to">To Station</label>
-          <input type="text" id="to" placeholder="e.g., Varanasi Jn (BSB)" required />
+          <!-- EDIT 1: Connected to stationsList -->
+          <input type="text" id="to" list="stationsList" placeholder="e.g., Varanasi Jn (BSB)" required />
         </div>
         <div>
           <label for="km">Distance (km)</label>
@@ -155,6 +157,9 @@
         </div>
         <button type="submit" class="btn btn-primary">+ Add Journey</button>
       </form>
+
+      <!-- EDIT 2: Empty bucket for station suggestions -->
+      <datalist id="stationsList"></datalist>
     </div>
 
     <div class="card">
@@ -191,6 +196,34 @@
   <script>
     // 1. Load saved trips from browser storage (or start with an empty list)
     let trips = JSON.parse(localStorage.getItem("railway_trips")) || [];
+
+    // EDIT 3: Starter list of stations (Code + Name)
+    const stations = [
+      "New Delhi (NDLS)",
+      "Old Delhi (DLI)",
+      "Hazrat Nizamuddin (NZM)",
+      "Anand Vihar Terminal (ANVT)",
+      "Varanasi Jn (BSB)",
+      "Banaras (BSBS)",
+      "Agra Cantt (AGC)",
+      "Howrah Jn (HWH)",
+      "Prayagraj Jn (PRYJ)",
+      "Kanpur Central (CNB)",
+      "Mumbai Central (MMCT)",
+      "Lucknow Charbagh (LKO)",
+      "Pendra Road (PND)",
+      "Bolpur Shantiniketan (BHP)"
+    ];
+
+    // Turn each station into an <option> inside the datalist
+    function loadStations() {
+      const datalist = document.getElementById("stationsList");
+      datalist.innerHTML = stations
+        .map(station => `<option value="${station}"></option>`)
+        .join("");
+    }
+
+    loadStations();
 
     // 2. Save trips to browser storage and redraw the screen
     function saveAndRender() {
