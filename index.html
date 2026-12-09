@@ -44,7 +44,65 @@
       flex-wrap: wrap;
       gap: 12px;
     }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
     h1 { font-size: 1.6rem; color: #0f223d; letter-spacing: -0.02em; }
+
+    /* Currently Moving? Toggle Switch */
+    .moving-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #334155;
+      transition: all 0.2s ease;
+    }
+    .moving-toggle.active {
+      background: #0f223d;
+      color: #ffffff;
+      border-color: #0f223d;
+    }
+    .moving-toggle input {
+      display: none;
+    }
+    .switch-track {
+      width: 34px;
+      height: 19px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+    .switch-thumb {
+      width: 15px;
+      height: 15px;
+      background: #ffffff;
+      border-radius: 50%;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+    .moving-toggle.active .switch-track {
+      background: #f97316;
+    }
+    .moving-toggle.active .switch-thumb {
+      transform: translateX(15px);
+    }
+
     .header-actions {
       display: flex;
       flex-wrap: wrap;
@@ -59,6 +117,7 @@
       font-size: 0.85rem;
     }
     .btn-primary { background: #0f223d; color: white; }
+    .btn-accent { background: #ea580c; color: white; }
     .btn-secondary { background: #e2e8f0; color: #1e293b; }
     .btn-outline { background: white; color: #1e293b; border: 1px solid #cbd5e1; }
     .btn-sm { padding: 5px 10px; font-size: 0.77rem; }
@@ -108,15 +167,183 @@
     /* Form */
     form { display: grid; gap: 12px; }
     label { font-size: 0.84rem; font-weight: 600; display: block; margin-bottom: 4px; }
-    input, select {
+    input, select, textarea {
       width: 100%;
       padding: 9px 12px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       font-size: 0.94rem;
       background: white;
+      font-family: inherit;
     }
     .hint { font-size: 0.77rem; color: #64748b; margin-top: 4px; }
+
+    /* =========================================
+       COMPANION MODE (CURRENTLY MOVING)
+       ========================================= */
+    #companionView {
+      display: none;
+      margin-bottom: 26px;
+    }
+    #companionView.open {
+      display: block;
+    }
+    .companion-banner {
+      background: linear-gradient(135deg, #0f223d 0%, #1e3a5f 100%);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .companion-banner h2 {
+      color: #ffffff;
+      margin-bottom: 6px;
+      font-size: 1.2rem;
+    }
+    .companion-sub {
+      color: #cbd5e1;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+    }
+    .companion-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .radar-status {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      color: #f8fafc;
+      margin-top: 12px;
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .filter-pill {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      background: #0f223d;
+      color: #ffffff;
+      border-color: #0f223d;
+    }
+    .dispatch-card {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #0f223d;
+      border-radius: 10px;
+      padding: 14px;
+      background: #ffffff;
+      margin-bottom: 12px;
+    }
+    .dispatch-card.wiki-card {
+      border-left-color: #ea580c;
+      background: #fffaf5;
+    }
+    .dispatch-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .cat-tag {
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .cat-Kings { background: #fee2e2; color: #991b1b; }
+    .cat-Trade { background: #fef3c7; color: #92400e; }
+    .cat-Railways { background: #dbeafe; color: #1e40af; }
+    .cat-Terrain { background: #dcfce7; color: #166534; }
+    .cat-Culture { background: #f3e8ff; color: #6b21a8; }
+
+    .dispatch-source {
+      font-size: 0.74rem;
+      color: #64748b;
+    }
+    .dispatch-hook {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #0f223d;
+      line-height: 1.4;
+      margin-bottom: 6px;
+    }
+    .dispatch-detail {
+      font-size: 0.85rem;
+      color: #475569;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .dispatch-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .wiki-link {
+      font-size: 0.8rem;
+      color: #1d4ed8;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .wiki-link:hover { text-decoration: underline; }
+
+    /* Field Notebook */
+    .note-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.86rem;
+    }
+    .note-meta {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .note-badge {
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #f3e8ff;
+      color: #6b21a8;
+      cursor: pointer;
+    }
+    .saved-notes-drawer {
+      margin-top: 8px;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
 
     /* Frequent Activity Tabs & Clickable Rows */
     .tab-row {
@@ -483,7 +710,14 @@
        PART 2: STRUCTURE (HTML) — What is on the page
        ========================================= -->
   <header>
-    <h1>RaiLog</h1>
+    <div class="brand-row">
+      <h1>RaiLog</h1>
+      <label class="moving-toggle" id="movingToggleLabel" title="Switch to On-Board Companion Mode">
+        <input type="checkbox" id="movingToggle" />
+        <span>Currently moving?</span>
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+      </label>
+    </div>
     <div class="header-actions">
       <button class="btn btn-outline" id="exportBtn">Export Backup</button>
       <button class="btn btn-outline" id="importBtn">Import Backup</button>
@@ -493,133 +727,222 @@
     </div>
   </header>
 
-  <!-- Summary Stat Cards -->
-  <section class="stats-grid">
-    <div class="card">
-      <div class="stat-label">Total Distance</div>
-      <div class="stat-value" id="totalKm">0 km</div>
-    </div>
-    <div class="card">
-      <div class="stat-label">This Month</div>
-      <div class="stat-value" id="monthKm">0 km</div>
-    </div>
-    <div class="card">
-      <div class="stat-label">This Year</div>
-      <div class="stat-value" id="yearKm">0 km</div>
-    </div>
-    <div class="card">
-      <div class="stat-label">Total Journeys</div>
-      <div class="stat-value" id="totalTrips">0</div>
-    </div>
-  </section>
-
-  <!-- Add Journey Form + Insights -->
-  <section class="two-col">
-    <div class="card">
-      <h2>Log a New Journey</h2>
-
-      <!-- Ticket PDF Auto-Fill -->
-      <div class="pdf-box">
-        <label for="ticketPdf">Auto-fill from Ticket PDF (IRCTC)</label>
-        <input type="file" id="ticketPdf" accept="application/pdf" />
-        <div class="hint" id="pdfStatus">Reads ticket locally on your device — never uploaded anywhere.</div>
-      </div>
-
-      <form id="tripForm">
-        <div>
-          <label for="date">Date</label>
-          <input type="date" id="date" required />
+  <!-- =========================================
+       PHASE 2: COMPANION MODE (CURRENTLY MOVING)
+       ========================================= -->
+  <section id="companionView">
+    <!-- Quick Board Form (shown when no trip is active yet) -->
+    <div class="card" id="boardTripCard" style="margin-bottom: 18px;">
+      <h2>Board a Journey</h2>
+      <p class="hint" style="margin-bottom: 12px;">Tell RaiLog your route to unlock historical dispatches along your corridor—or skip straight to exploring outside your window.</p>
+      <form id="boardForm">
+        <div class="two-col" style="margin-bottom:0; gap:12px;">
+          <div>
+            <label for="boardFrom">From Station</label>
+            <input type="text" id="boardFrom" list="stationsList" placeholder="e.g. New Delhi (NDLS)" required />
+          </div>
+          <div>
+            <label for="boardTo">To Station</label>
+            <input type="text" id="boardTo" list="stationsList" placeholder="e.g. Varanasi Jn (BSB)" required />
+          </div>
         </div>
         <div>
-          <label for="from">From Station</label>
-          <input type="text" id="from" list="stationsList" placeholder="Loading stations..." required />
+          <label for="boardTrain">Train Name / Number (Optional)</label>
+          <input type="text" id="boardTrain" list="trainsList" placeholder="e.g. 12560 Shiv Ganga Express" />
         </div>
-        <div>
-          <label for="to">To Station</label>
-          <input type="text" id="to" list="stationsList" placeholder="Loading stations..." required />
+        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="submit" class="btn btn-primary">Start On-Board Companion</button>
+          <button type="button" class="btn btn-outline" id="freeExploreBtn">Just Explore Outside (No Trip)</button>
         </div>
-        <div>
-          <label for="train">Train Name / Number (Optional — improves track accuracy)</label>
-          <input type="text" id="train" list="trainsList" placeholder="Search train number or name..." />
-        </div>
-        <div>
-          <label for="zone">Railway Zone (Auto-detected from station)</label>
-          <select id="zone">
-            <option value="">Auto-detect / Select Zone</option>
-            <option value="NR">NR — Northern Railway</option>
-            <option value="NCR">NCR — North Central Railway</option>
-            <option value="NER">NER — North Eastern Railway</option>
-            <option value="NWR">NWR — North Western Railway</option>
-            <option value="NFR">NFR — Northeast Frontier Railway</option>
-            <option value="ER">ER — Eastern Railway</option>
-            <option value="ECR">ECR — East Central Railway</option>
-            <option value="ECoR">ECoR — East Coast Railway</option>
-            <option value="WR">WR — Western Railway</option>
-            <option value="WCR">WCR — West Central Railway</option>
-            <option value="CR">CR — Central Railway</option>
-            <option value="SR">SR — Southern Railway</option>
-            <option value="SCR">SCR — South Central Railway</option>
-            <option value="SWR">SWR — South Western Railway</option>
-            <option value="SER">SER — South Eastern Railway</option>
-            <option value="SECR">SECR — South East Central Railway</option>
-            <option value="KR">KR — Konkan Railway</option>
-            <option value="Other">Other</option>
-          </select>
-        </div>
-        <div>
-          <label for="km">Distance (km)</label>
-          <input type="number" id="km" min="1" placeholder="Auto-calculates from rail route" required />
-          <div class="hint" id="kmHint">Calculates along actual railway route when stations are picked</div>
-        </div>
-        <button type="submit" class="btn btn-primary">+ Add Journey</button>
       </form>
-
-      <datalist id="stationsList"></datalist>
-      <datalist id="trainsList"></datalist>
     </div>
 
-    <div class="card">
-      <h2>Frequent Activity <span style="font-size:0.78rem; font-weight:500; color:#64748b;">(Tap for report)</span></h2>
-      <div class="tab-row">
-        <button class="tab-btn active" data-tab="stations">Stations</button>
-        <button class="tab-btn" data-tab="routes">Tracks</button>
-        <button class="tab-btn" data-tab="lines">Lines</button>
-        <button class="tab-btn" data-tab="trains">Trains</button>
+    <!-- Active Companion Workspace -->
+    <div id="activeCompanionWrap" style="display:none;">
+      <div class="companion-banner">
+        <div class="companion-meta-row">
+          <div>
+            <h2 id="activeTripTitle">Exploring Outside the Window</h2>
+            <div class="companion-sub" id="activeTripSub">Tap Check Outside whenever curiosity hits.</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-accent" id="checkOutsideBtn">Check Outside (GPS + Wiki)</button>
+            <button class="btn btn-outline" id="endTripBtn" style="display:none;">End &amp; Save Journey</button>
+            <button class="btn btn-secondary" id="discardActiveBtn">Reset</button>
+          </div>
+        </div>
+        <div class="radar-status" id="radarStatus">
+          Ready. Tap <strong>Check Outside</strong> for nearby history, or browse the curated dispatches along your route below.
+        </div>
       </div>
-      <div id="hotspotsList" class="empty">No journeys logged yet.</div>
 
-      <h2 style="margin-top: 22px;">Monthly Distance (This Year)</h2>
-      <div id="monthlyChart" class="empty">No journeys logged this year.</div>
+      <div class="two-col">
+        <!-- Curiosity Dispatches Column -->
+        <div class="card">
+          <h2>Curiosity Dispatches</h2>
+          <div class="filter-pills" id="dispatchFilters">
+            <button class="filter-pill active" data-cat="All">All</button>
+            <button class="filter-pill" data-cat="Kings">Kings</button>
+            <button class="filter-pill" data-cat="Trade">Trade</button>
+            <button class="filter-pill" data-cat="Railways">Railways</button>
+            <button class="filter-pill" data-cat="Terrain">Terrain</button>
+            <button class="filter-pill" data-cat="Culture">Culture</button>
+          </div>
+          <div id="dispatchesFeed">
+            <div class="empty">Loading historical dispatches...</div>
+          </div>
+        </div>
 
-      <h2 style="margin-top: 22px;">Distance by Railway Zone</h2>
-      <div id="zoneChartEmpty" class="empty">Log a journey to see your zone split.</div>
-      <div class="chart-wrap">
-        <canvas id="zonePieChart"></canvas>
+        <!-- Field Notebook Column -->
+        <div class="card">
+          <h2>Field Notebook</h2>
+          <form id="noteForm" style="margin-bottom: 14px;">
+            <textarea id="noteInput" rows="2" placeholder="Jot a passing station, river crossing, or thought..." required></textarea>
+            <button type="submit" class="btn btn-primary btn-sm" style="justify-self:start;">+ Timestamp Note</button>
+          </form>
+
+          <div class="report-section-title" style="margin-top:8px;">Pinned Discoveries (<span id="pinCount">0</span>)</div>
+          <div id="pinnedList" class="empty">Pin any dispatch or Wikipedia discovery to keep it with this trip.</div>
+
+          <div class="report-section-title">Notes (<span id="noteCount">0</span>)</div>
+          <div id="notesList" class="empty">No notes jotted yet.</div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Interactive Map -->
-  <section class="card" id="mapSection" style="margin-bottom: 22px;">
-    <div class="map-header">
-      <h2>
-        My Railway Map
-        <span id="mapFocusTag" class="map-focus-tag" style="display:none;"></span>
-      </h2>
-      <button class="btn btn-primary btn-sm" id="showAllTripsBtn" style="display:none;">Show All Trips</button>
-    </div>
-    <div id="map" style="height: 440px; border-radius: 8px;"></div>
-    <div class="hint" style="margin-top:8px;">Tap any trip below (or in Journey History) to isolate that journey with arrows &amp; stop numbers.</div>
-    <div id="mapLegend" class="map-legend"></div>
-  </section>
+  <!-- =========================================
+       PHASE 1: ARCHIVE VIEW (DEFAULT)
+       ========================================= -->
+  <div id="archiveView">
+    <!-- Summary Stat Cards -->
+    <section class="stats-grid">
+      <div class="card">
+        <div class="stat-label">Total Distance</div>
+        <div class="stat-value" id="totalKm">0 km</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">This Month</div>
+        <div class="stat-value" id="monthKm">0 km</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">This Year</div>
+        <div class="stat-value" id="yearKm">0 km</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Total Journeys</div>
+        <div class="stat-value" id="totalTrips">0</div>
+      </div>
+    </section>
 
-  <!-- Chronological Grouped Journey Log -->
-  <section class="card">
-    <h2>Journey History (Chronological • Auto-Grouped)</h2>
-    <div id="tripLogContainer" class="log-list">
-      <div class="empty">No trips recorded yet.</div>
-    </div>
-  </section>
+    <!-- Add Journey Form + Insights -->
+    <section class="two-col">
+      <div class="card">
+        <h2>Log a New Journey</h2>
+
+        <!-- Ticket PDF Auto-Fill -->
+        <div class="pdf-box">
+          <label for="ticketPdf">Auto-fill from Ticket PDF (IRCTC)</label>
+          <input type="file" id="ticketPdf" accept="application/pdf" />
+          <div class="hint" id="pdfStatus">Reads ticket locally on your device — never uploaded anywhere.</div>
+        </div>
+
+        <form id="tripForm">
+          <div>
+            <label for="date">Date</label>
+            <input type="date" id="date" required />
+          </div>
+          <div>
+            <label for="from">From Station</label>
+            <input type="text" id="from" list="stationsList" placeholder="Loading stations..." required />
+          </div>
+          <div>
+            <label for="to">To Station</label>
+            <input type="text" id="to" list="stationsList" placeholder="Loading stations..." required />
+          </div>
+          <div>
+            <label for="train">Train Name / Number (Optional — improves track accuracy)</label>
+            <input type="text" id="train" list="trainsList" placeholder="Search train number or name..." />
+          </div>
+          <div>
+            <label for="zone">Railway Zone (Auto-detected from station)</label>
+            <select id="zone">
+              <option value="">Auto-detect / Select Zone</option>
+              <option value="NR">NR — Northern Railway</option>
+              <option value="NCR">NCR — North Central Railway</option>
+              <option value="NER">NER — North Eastern Railway</option>
+              <option value="NWR">NWR — North Western Railway</option>
+              <option value="NFR">NFR — Northeast Frontier Railway</option>
+              <option value="ER">ER — Eastern Railway</option>
+              <option value="ECR">ECR — East Central Railway</option>
+              <option value="ECoR">ECoR — East Coast Railway</option>
+              <option value="WR">WR — Western Railway</option>
+              <option value="WCR">WCR — West Central Railway</option>
+              <option value="CR">CR — Central Railway</option>
+              <option value="SR">SR — Southern Railway</option>
+              <option value="SCR">SCR — South Central Railway</option>
+              <option value="SWR">SWR — South Western Railway</option>
+              <option value="SER">SER — South Eastern Railway</option>
+              <option value="SECR">SECR — South East Central Railway</option>
+              <option value="KR">KR — Konkan Railway</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="km">Distance (km)</label>
+            <input type="number" id="km" min="1" placeholder="Auto-calculates from rail route" required />
+            <div class="hint" id="kmHint">Calculates along actual railway route when stations are picked</div>
+          </div>
+          <button type="submit" class="btn btn-primary">+ Add Journey</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Frequent Activity <span style="font-size:0.78rem; font-weight:500; color:#64748b;">(Tap for report)</span></h2>
+        <div class="tab-row">
+          <button class="tab-btn active" data-tab="stations">Stations</button>
+          <button class="tab-btn" data-tab="routes">Tracks</button>
+          <button class="tab-btn" data-tab="lines">Lines</button>
+          <button class="tab-btn" data-tab="trains">Trains</button>
+        </div>
+        <div id="hotspotsList" class="empty">No journeys logged yet.</div>
+
+        <h2 style="margin-top: 22px;">Monthly Distance (This Year)</h2>
+        <div id="monthlyChart" class="empty">No journeys logged this year.</div>
+
+        <h2 style="margin-top: 22px;">Distance by Railway Zone</h2>
+        <div id="zoneChartEmpty" class="empty">Log a journey to see your zone split.</div>
+        <div class="chart-wrap">
+          <canvas id="zonePieChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Map -->
+    <section class="card" id="mapSection" style="margin-bottom: 22px;">
+      <div class="map-header">
+        <h2>
+          My Railway Map
+          <span id="mapFocusTag" class="map-focus-tag" style="display:none;"></span>
+        </h2>
+        <button class="btn btn-primary btn-sm" id="showAllTripsBtn" style="display:none;">Show All Trips</button>
+      </div>
+      <div id="map" style="height: 440px; border-radius: 8px;"></div>
+      <div class="hint" style="margin-top:8px;">Tap any trip below (or in Journey History) to isolate that journey with arrows &amp; stop numbers.</div>
+      <div id="mapLegend" class="map-legend"></div>
+    </section>
+
+    <!-- Chronological Grouped Journey Log -->
+    <section class="card">
+      <h2>Journey History (Chronological • Auto-Grouped)</h2>
+      <div id="tripLogContainer" class="log-list">
+        <div class="empty">No trips recorded yet.</div>
+      </div>
+    </section>
+  </div>
+
+  <datalist id="stationsList"></datalist>
+  <datalist id="trainsList"></datalist>
 
   <!-- Deep-Dive Report Modal -->
   <div id="reportModal" class="modal-overlay" aria-hidden="true">
@@ -655,7 +978,6 @@
 
     // =========================================
     // OFFICIAL HDN CORRIDORS & MAJOR REGIONAL LINES
-    // Coordinates are [lon, lat] of major junctions
     // =========================================
     const RAIL_CORRIDORS = [
       {
@@ -804,6 +1126,14 @@
     let showAllFrequent = false;
     let focusedGroupNumber = null;
 
+    // Phase 2 Companion State
+    let curatedDispatches = [];
+    let liveWikiDispatches = [];
+    let activeDispatchCat = "All";
+    let lastKnownStation = "";
+    let lastGpsCoord = null; // [lon, lat]
+    let activeJourney = JSON.parse(localStorage.getItem("railog_active_journey")) || null;
+
     // 1. Load saved trips from browser storage
     let trips = JSON.parse(localStorage.getItem("railway_trips")) || [];
 
@@ -823,6 +1153,29 @@
     ];
 
     let allStations = [...modernStations];
+
+    async function loadDispatches() {
+      try {
+        const res = await fetch("dispatches.json");
+        if (!res.ok) throw new Error("Missing dispatches.json");
+        curatedDispatches = await res.json();
+      } catch (err) {
+        curatedDispatches = [
+          {
+            id: "sadak-e-azam",
+            category: "Trade",
+            title: "Sher Shah Suri's Sadak-e-Azam",
+            hook: "You are running parallel to Sher Shah Suri's 16th-century highway—laid directly over the 2,500-year-old Uttarapatha.",
+            detail: "Upload dispatches.json to your repo to unlock all 24 curated regional and corridor dispatches.",
+            corridors: ["HDN-1-GC", "HDN-1-ML"],
+            point: [80.35, 26.45],
+            radiusKm: 260,
+            wiki: "https://en.wikipedia.org/wiki/Grand_Trunk_Road"
+          }
+        ];
+      }
+      renderCompanion();
+    }
 
     async function loadStations() {
       const fromInput = document.getElementById("from");
@@ -847,6 +1200,7 @@
         corridorCache.clear();
         renderDashboard();
         renderMap();
+        renderCompanion();
       } catch (error) {
         fromInput.placeholder = "Search stations (offline mode)";
         toInput.placeholder = "Search stations (offline mode)";
@@ -910,6 +1264,7 @@
         corridorCache.clear();
         renderDashboard();
         renderMap();
+        renderCompanion();
       } catch (error) {}
     }
 
@@ -967,7 +1322,6 @@
       const route = findRailRoute(fromSt.coords, toSt.coords, trip.train);
       const coords = route.coords;
 
-      // Sample up to 16 points evenly along the track
       const sampleCount = Math.min(16, Math.max(2, coords.length));
       const samples = [];
       for (let i = 0; i < sampleCount; i++) {
@@ -1081,6 +1435,431 @@
     }
 
     // =========================================
+    // PHASE 2: COMPANION MODE & CURIOSITY ENGINE
+    // =========================================
+    function saveActiveJourney() {
+      if (activeJourney) {
+        localStorage.setItem("railog_active_journey", JSON.stringify(activeJourney));
+      } else {
+        localStorage.removeItem("railog_active_journey");
+      }
+    }
+
+    function setMovingMode(isMoving) {
+      const toggle = document.getElementById("movingToggle");
+      const label = document.getElementById("movingToggleLabel");
+      const companionView = document.getElementById("companionView");
+      const archiveView = document.getElementById("archiveView");
+
+      toggle.checked = isMoving;
+      label.classList.toggle("active", isMoving);
+      companionView.classList.toggle("open", isMoving);
+      archiveView.style.display = isMoving ? "none" : "block";
+
+      if (isMoving) {
+        renderCompanion();
+      } else {
+        setTimeout(() => map.invalidateSize(), 60);
+      }
+    }
+
+    document.getElementById("movingToggle").addEventListener("change", e => {
+      setMovingMode(e.target.checked);
+    });
+
+    document.getElementById("boardFrom").addEventListener("input", e => updateStationSuggestions(e.target.value));
+    document.getElementById("boardTo").addEventListener("input", e => updateStationSuggestions(e.target.value));
+    document.getElementById("boardTrain").addEventListener("input", e => updateTrainSuggestions(e.target.value));
+
+    document.getElementById("boardForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const from = document.getElementById("boardFrom").value.trim();
+      const to = document.getElementById("boardTo").value.trim();
+      const train = document.getElementById("boardTrain").value.trim();
+
+      activeJourney = {
+        mode: "trip",
+        date: new Date().toISOString().slice(0, 10),
+        from,
+        to,
+        train,
+        notes: [],
+        pins: []
+      };
+      saveActiveJourney();
+      liveWikiDispatches = [];
+      renderCompanion();
+    });
+
+    document.getElementById("freeExploreBtn").addEventListener("click", () => {
+      activeJourney = {
+        mode: "explore",
+        date: new Date().toISOString().slice(0, 10),
+        from: "",
+        to: "",
+        train: "",
+        notes: [],
+        pins: []
+      };
+      saveActiveJourney();
+      liveWikiDispatches = [];
+      renderCompanion();
+    });
+
+    document.getElementById("discardActiveBtn").addEventListener("click", () => {
+      if (activeJourney && (activeJourney.notes.length > 0 || activeJourney.pins.length > 0)) {
+        if (!confirm("Reset active companion? Unsaved notes and pins will be cleared.")) return;
+      }
+      activeJourney = null;
+      liveWikiDispatches = [];
+      lastKnownStation = "";
+      lastGpsCoord = null;
+      saveActiveJourney();
+      renderCompanion();
+    });
+
+    document.getElementById("endTripBtn").addEventListener("click", () => {
+      if (!activeJourney || activeJourney.mode !== "trip") return;
+      const fromSt = findStation(activeJourney.from);
+      const toSt = findStation(activeJourney.to);
+      let km = 100;
+      if (fromSt && toSt && fromSt.coords && toSt.coords) {
+        km = findRailRoute(fromSt.coords, toSt.coords, activeJourney.train).km;
+      }
+      const kmInput = prompt(`End journey and save to RaiLog?\nConfirm distance (km) for ${activeJourney.from} → ${activeJourney.to}:`, km);
+      if (kmInput === null) return;
+      const finalKm = Math.max(1, Number(kmInput) || km);
+
+      const newTrip = {
+        id: Date.now(),
+        date: activeJourney.date,
+        from: activeJourney.from,
+        to: activeJourney.to,
+        km: finalKm,
+        train: activeJourney.train,
+        zone: resolveZone({ from: activeJourney.from, to: activeJourney.to }),
+        notes: activeJourney.notes || [],
+        pins: activeJourney.pins || []
+      };
+
+      trips.push(newTrip);
+      activeJourney = null;
+      liveWikiDispatches = [];
+      saveActiveJourney();
+      saveAndRender();
+      setMovingMode(false);
+    });
+
+    function findNearestStation(lon, lat) {
+      let best = null;
+      let bestDist = Infinity;
+      for (const st of allStations) {
+        if (!st.coords) continue;
+        const d = haversineKm(lon, lat, st.coords[0], st.coords[1]);
+        if (d < bestDist) {
+          bestDist = d;
+          best = st;
+        }
+      }
+      return best ? { station: best, distKm: bestDist } : null;
+    }
+
+    function classifyWikiCategory(title, extract) {
+      const text = `${title} ${extract}`;
+      if (/\b(railway|station|junction|locomotive|viaduct|rail bridge|metro|train)\b/i.test(text)) return "Railways";
+      if (/\b(fort|palace|battle|kingdom|empire|dynasty|sultan|mughal|maharaja|king|tomb|mausoleum|citadel|nawab|british raj)\b/i.test(text)) return "Kings";
+      if (/\b(river|hill|plateau|lake|dam|waterfall|forest|mountain|valley|pass|doab|canal|ghat|wildlife|sanctuary)\b/i.test(text)) return "Terrain";
+      if (/\b(road|highway|port|market|bazaar|trade|sarai|caravan|silk|industrial)\b/i.test(text)) return "Trade";
+      return "Culture";
+    }
+
+    document.getElementById("checkOutsideBtn").addEventListener("click", () => {
+      const statusEl = document.getElementById("radarStatus");
+      if (!navigator.geolocation) {
+        statusEl.textContent = "Geolocation is not supported by this browser.";
+        return;
+      }
+
+      statusEl.textContent = "Locating you on the rail map & checking Wikipedia nearby...";
+
+      navigator.geolocation.getCurrentPosition(
+        async pos => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          lastGpsCoord = [lon, lat];
+
+          const nearest = findNearestStation(lon, lat);
+          if (nearest) {
+            lastKnownStation = nearest.station.label;
+            statusEl.innerHTML = `Near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km away) • Fetching nearby history...`;
+          } else {
+            statusEl.textContent = `GPS locked (${lat.toFixed(3)}, ${lon.toFixed(3)}) • Fetching nearby Wikipedia articles...`;
+          }
+
+          try {
+            const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&prop=extracts|coordinates|info&inprop=url&exintro=1&explaintext=1&exsentences=3&ggscoord=${lat}|${lon}&ggsradius=10000&ggslimit=10&format=json&origin=*`;
+            const res = await fetch(wikiUrl);
+            const data = await res.json();
+            const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
+
+            liveWikiDispatches = pages
+              .filter(p => p.extract && p.extract.trim().length > 60)
+              .map(p => {
+                const pCoord = p.coordinates && p.coordinates[0] ? p.coordinates[0] : null;
+                const dist = pCoord ? haversineKm(lon, lat, pCoord.lon, pCoord.lat) : null;
+                const cat = classifyWikiCategory(p.title, p.extract);
+                return {
+                  id: `wiki-${p.pageid}`,
+                  category: cat,
+                  title: p.title,
+                  hook: `${p.title}${dist !== null ? ` — ${dist.toFixed(1)} km from you` : ""}`,
+                  detail: p.extract.trim(),
+                  wiki: p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`,
+                  isWiki: true,
+                  distKm: dist
+                };
+              })
+              .sort((a, b) => (a.distKm ?? 99) - (b.distKm ?? 99));
+
+            statusEl.innerHTML = nearest
+              ? `Passing near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km) • Found ${liveWikiDispatches.length} nearby places.`
+              : `Found ${liveWikiDispatches.length} nearby places within 10 km.`;
+          } catch (err) {
+            statusEl.innerHTML = nearest
+              ? `Offline near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km). Showing offline curated dispatches.`
+              : `No internet for Wikipedia — showing offline curated dispatches.`;
+          }
+
+          renderDispatches();
+        },
+        err => {
+          statusEl.textContent = "Could not get GPS fix (permission denied or weak signal inside coach). Route dispatches below still work offline.";
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+      );
+    });
+
+    function getMatchingCuratedDispatches() {
+      if (curatedDispatches.length === 0) return [];
+
+      let routeCoords = null;
+      let routeCorridorId = null;
+
+      if (activeJourney && activeJourney.mode === "trip") {
+        const fromSt = findStation(activeJourney.from);
+        const toSt = findStation(activeJourney.to);
+        if (fromSt && toSt && fromSt.coords && toSt.coords) {
+          routeCoords = findRailRoute(fromSt.coords, toSt.coords, activeJourney.train).coords;
+          routeCorridorId = classifyCorridor(activeJourney).id;
+        }
+      }
+
+      const scored = [];
+      curatedDispatches.forEach(d => {
+        let matched = false;
+        let reason = "";
+        let priority = 50;
+
+        if (lastGpsCoord && d.point) {
+          const dist = haversineKm(lastGpsCoord[0], lastGpsCoord[1], d.point[0], d.point[1]);
+          if (dist <= (d.radiusKm || 120)) {
+            matched = true;
+            reason = `Near your location (~${Math.round(dist)} km)`;
+            priority = dist;
+          }
+        }
+
+        if (!matched && routeCorridorId && Array.isArray(d.corridors) && d.corridors.includes(routeCorridorId)) {
+          matched = true;
+          reason = "Along your route";
+          priority = 200;
+        }
+
+        if (!matched && routeCoords && d.point) {
+          const minD = distToCorridorKm(d.point, routeCoords);
+          if (minD <= 95) {
+            matched = true;
+            reason = "Along your track";
+            priority = 150 + minD;
+          }
+        }
+
+        if (matched) {
+          scored.push({ ...d, sourceLabel: reason, priority, isWiki: false });
+        }
+      });
+
+      if (scored.length === 0 && !lastGpsCoord) {
+        return curatedDispatches.slice(0, 6).map(d => ({ ...d, sourceLabel: "India Rail Gazetteer", priority: 999, isWiki: false }));
+      }
+
+      return scored.sort((a, b) => a.priority - b.priority);
+    }
+
+    function renderDispatches() {
+      const feed = document.getElementById("dispatchesFeed");
+      const curated = getMatchingCuratedDispatches();
+      const combined = [...liveWikiDispatches, ...curated];
+      const filtered = activeDispatchCat === "All"
+        ? combined
+        : combined.filter(item => item.category === activeDispatchCat);
+
+      if (filtered.length === 0) {
+        feed.innerHTML = `<div class="empty">No ${activeDispatchCat} dispatches here yet. Try "All" or tap Check Outside.</div>`;
+        return;
+      }
+
+      const pinnedIds = new Set((activeJourney && activeJourney.pins ? activeJourney.pins : []).map(p => p.id));
+
+      feed.innerHTML = filtered.map(item => {
+        const isPinned = pinnedIds.has(item.id);
+        return `
+          <div class="dispatch-card ${item.isWiki ? "wiki-card" : ""}">
+            <div class="dispatch-top">
+              <span class="cat-tag cat-${escapeHtml(item.category)}">${escapeHtml(item.category)}</span>
+              <span class="dispatch-source">${escapeHtml(item.isWiki ? "Live Wikipedia" : (item.sourceLabel || "Curated Dispatch"))}</span>
+            </div>
+            <div class="dispatch-hook">${escapeHtml(item.hook)}</div>
+            <div class="dispatch-detail">${escapeHtml(item.detail)}</div>
+            <div class="dispatch-actions">
+              ${item.wiki ? `<a class="wiki-link" href="${escapeHtml(item.wiki)}" target="_blank" rel="noopener">Read on Wikipedia ↗</a>` : `<span></span>`}
+              <button class="btn ${isPinned ? "btn-secondary" : "btn-outline"} btn-sm" data-pin-id="${escapeHtml(item.id)}">
+                ${isPinned ? "Pinned ✓" : "Pin to Journey"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("dispatchFilters").addEventListener("click", e => {
+      const pill = e.target.closest(".filter-pill");
+      if (!pill) return;
+      document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
+      pill.classList.add("active");
+      activeDispatchCat = pill.dataset.cat;
+      renderDispatches();
+    });
+
+    document.getElementById("dispatchesFeed").addEventListener("click", e => {
+      const btn = e.target.closest("[data-pin-id]");
+      if (!btn || !activeJourney) return;
+      const pinId = btn.dataset.pinId;
+      const allAvailable = [...liveWikiDispatches, ...curatedDispatches];
+      const item = allAvailable.find(d => d.id === pinId);
+      if (!item) return;
+
+      const existsIdx = activeJourney.pins.findIndex(p => p.id === pinId);
+      if (existsIdx >= 0) {
+        activeJourney.pins.splice(existsIdx, 1);
+      } else {
+        activeJourney.pins.push({
+          id: item.id,
+          category: item.category,
+          title: item.title || item.hook,
+          hook: item.hook,
+          wiki: item.wiki || "",
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        });
+      }
+      saveActiveJourney();
+      renderDispatches();
+      renderNotebook();
+    });
+
+    document.getElementById("noteForm").addEventListener("submit", e => {
+      e.preventDefault();
+      if (!activeJourney) return;
+      const input = document.getElementById("noteInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      activeJourney.notes.unshift({
+        id: Date.now(),
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        place: lastKnownStation || "",
+        text
+      });
+      input.value = "";
+      saveActiveJourney();
+      renderNotebook();
+    });
+
+    function deleteActiveNote(id) {
+      if (!activeJourney) return;
+      activeJourney.notes = activeJourney.notes.filter(n => n.id !== id);
+      saveActiveJourney();
+      renderNotebook();
+    }
+
+    function renderNotebook() {
+      const pinnedEl = document.getElementById("pinnedList");
+      const notesEl = document.getElementById("notesList");
+      const pins = (activeJourney && activeJourney.pins) || [];
+      const notes = (activeJourney && activeJourney.notes) || [];
+
+      document.getElementById("pinCount").textContent = pins.length;
+      document.getElementById("noteCount").textContent = notes.length;
+
+      pinnedEl.innerHTML = pins.length === 0
+        ? `<div class="empty">Pin any dispatch or Wikipedia discovery to keep it with this trip.</div>`
+        : pins.map(p => `
+            <div class="note-item">
+              <div class="note-meta">
+                <span class="cat-tag cat-${escapeHtml(p.category)}">${escapeHtml(p.category)}</span>
+                <span>${escapeHtml(p.time || "")}</span>
+              </div>
+              <div style="font-weight:600; color:#0f223d;">${escapeHtml(p.title)}</div>
+              ${p.wiki ? `<a class="wiki-link" href="${escapeHtml(p.wiki)}" target="_blank" rel="noopener">Wikipedia ↗</a>` : ""}
+            </div>
+          `).join("");
+
+      notesEl.innerHTML = notes.length === 0
+        ? `<div class="empty">No notes jotted yet.</div>`
+        : notes.map(n => `
+            <div class="note-item">
+              <div class="note-meta">
+                <span><strong>${escapeHtml(n.time)}</strong>${n.place ? ` • near ${escapeHtml(n.place)}` : ""}</span>
+                <button class="btn btn-danger" style="padding:1px 6px; font-size:0.7rem;" onclick="deleteActiveNote(${n.id})">×</button>
+              </div>
+              <div>${escapeHtml(n.text)}</div>
+            </div>
+          `).join("");
+    }
+
+    function renderCompanion() {
+      const boardCard = document.getElementById("boardTripCard");
+      const activeWrap = document.getElementById("activeCompanionWrap");
+
+      if (!activeJourney) {
+        boardCard.style.display = "block";
+        activeWrap.style.display = "none";
+        return;
+      }
+
+      boardCard.style.display = "none";
+      activeWrap.style.display = "block";
+
+      const titleEl = document.getElementById("activeTripTitle");
+      const subEl = document.getElementById("activeTripSub");
+      const endBtn = document.getElementById("endTripBtn");
+
+      if (activeJourney.mode === "trip") {
+        const corridor = classifyCorridor(activeJourney);
+        titleEl.textContent = `${activeJourney.from} → ${activeJourney.to}`;
+        subEl.textContent = `${activeJourney.train ? activeJourney.train + " • " : ""}${corridor.name}`;
+        endBtn.style.display = "inline-block";
+      } else {
+        titleEl.textContent = "Exploring Outside the Window";
+        subEl.textContent = "Tap Check Outside anytime to discover places around you.";
+        endBtn.style.display = "none";
+      }
+
+      renderDispatches();
+      renderNotebook();
+    }
+
+    // =========================================
     // HELPERS & SMART AUTO-GROUPING ENGINE
     // =========================================
     function escapeHtml(str) {
@@ -1176,7 +1955,6 @@
         const fromKey = getStationKey(trip.from);
         const toKey = getStationKey(trip.to);
 
-        // Stations
         if (fromKey) {
           if (!stationMap.has(fromKey)) {
             stationMap.set(fromKey, { key: fromKey, label: trip.from.trim(), departures: 0, arrivals: 0, km: 0, trips: [] });
@@ -1199,7 +1977,6 @@
           }
         }
 
-        // Bidirectional Tracks / Routes
         if (fromKey && toKey) {
           const rKey = getCorridorKey(trip.from, trip.to);
           if (!routeMap.has(rKey)) {
@@ -1223,7 +2000,6 @@
           rt.trips.push(trip);
         }
 
-        // HDN Corridors & Major Lines
         const corridor = classifyCorridor(trip);
         if (!lineMap.has(corridor.id)) {
           lineMap.set(corridor.id, { key: corridor.id, label: corridor.name, shortName: corridor.shortName, km: 0, trips: [] });
@@ -1232,7 +2008,6 @@
         ln.km += km;
         ln.trips.push(trip);
 
-        // Trains
         const tKey = getTrainKey(trip.train);
         if (tKey) {
           if (!trainMap.has(tKey)) {
@@ -1605,6 +2380,47 @@
       modal.setAttribute("aria-hidden", "false");
     }
 
+    function openTripNotesModal(tripId) {
+      const trip = trips.find(t => t.id === tripId);
+      if (!trip) return;
+      const modal = document.getElementById("reportModal");
+      document.getElementById("reportTypeBadge").textContent = "Journey Field Log";
+      document.getElementById("reportTitle").textContent = `${trip.from} → ${trip.to} (${trip.date})`;
+
+      const pins = trip.pins || [];
+      const notes = trip.notes || [];
+
+      let html = "";
+      if (pins.length > 0) {
+        html += `<div class="report-section-title">Pinned Discoveries (${pins.length})</div>` +
+          pins.map(p => `
+            <div class="note-item">
+              <div class="note-meta">
+                <span class="cat-tag cat-${escapeHtml(p.category)}">${escapeHtml(p.category)}</span>
+                <span>${escapeHtml(p.time || "")}</span>
+              </div>
+              <div style="font-weight:600; color:#0f223d;">${escapeHtml(p.title)}</div>
+              ${p.wiki ? `<a class="wiki-link" href="${escapeHtml(p.wiki)}" target="_blank" rel="noopener">Read on Wikipedia ↗</a>` : ""}
+            </div>
+          `).join("");
+      }
+      if (notes.length > 0) {
+        html += `<div class="report-section-title">Field Notes (${notes.length})</div>` +
+          notes.map(n => `
+            <div class="note-item">
+              <div class="note-meta">
+                <span><strong>${escapeHtml(n.time)}</strong>${n.place ? ` • near ${escapeHtml(n.place)}` : ""}</span>
+              </div>
+              <div>${escapeHtml(n.text)}</div>
+            </div>
+          `).join("");
+      }
+
+      document.getElementById("reportBody").innerHTML = html || `<div class="empty">No notes recorded for this trip.</div>`;
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
     function closeReport() {
       const modal = document.getElementById("reportModal");
       modal.classList.remove("open");
@@ -1892,7 +2708,6 @@
         focusTag.style.display = "none";
       }
 
-      // Always render all clickable pills in the legend
       legendEl.innerHTML = groups.map(group => `
         <button type="button" class="legend-pill ${focusedGroupNumber === group.groupNumber ? "active" : ""}" onclick="focusTrip(${group.groupNumber})">
           <span class="color-dot" style="background:${group.color};"></span>
@@ -1941,7 +2756,6 @@
           const endPoint = latLngs[latLngs.length - 1];
 
           if (isSingleFocus) {
-            // Full directional arrows & stop badges in Single-Trip Focus mode
             const midIdx = Math.floor((latLngs.length - 1) / 2);
             addDirectionArrow(latLngs[midIdx], latLngs[midIdx + 1], color, popupHtml);
 
@@ -1981,7 +2795,6 @@
                 .bindPopup(`<strong>Destination:</strong> ${escapeHtml(trip.to)}`).addTo(routeLayer);
             }
           } else {
-            // Clean overview dots in Full Map mode (no clutter)
             L.circleMarker(startPoint, { radius: 4, color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 0.95 })
               .bindPopup(`<strong>${escapeHtml(trip.from)}</strong>`).addTo(routeLayer);
             L.circleMarker(endPoint, { radius: 4, color: "#0f172a", weight: 1.5, fillColor: color, fillOpacity: 0.95 })
@@ -2081,10 +2894,8 @@
       document.getElementById("yearKm").textContent = `${yearKm.toLocaleString()} km`;
       document.getElementById("totalTrips").textContent = trips.length;
 
-      // Frequent Activity (Stations / Tracks / Lines / Trains)
       renderFrequentActivity();
 
-      // Monthly Bar Chart
       const chartEl = document.getElementById("monthlyChart");
       const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
       const maxMonthKm = Math.max(...monthlyTotals);
@@ -2107,10 +2918,8 @@
             `;
           }).join("");
 
-      // Zone Pie Chart
       renderZonePieChart(zoneTotals);
 
-      // Chronological Grouped Log
       const logContainer = document.getElementById("tripLogContainer");
       const groups = getGroupedJourneys();
 
@@ -2144,6 +2953,7 @@
 
               ${group.legs.map((leg, i) => {
                 const corridor = classifyCorridor(leg);
+                const noteCount = (leg.notes ? leg.notes.length : 0) + (leg.pins ? leg.pins.length : 0);
                 return `
                   <div class="leg-row">
                     <div class="leg-info">
@@ -2151,6 +2961,7 @@
                       <span>${isMulti ? `<strong>Leg ${i + 1}:</strong> ` : ""}<strong>${escapeHtml(leg.from)}</strong> → <strong>${escapeHtml(leg.to)}</strong></span>
                       <span class="zone-pill">${resolveZone(leg)}</span>
                       <span class="line-pill" data-report-type="line" data-report-key="${escapeHtml(corridor.id)}" title="View corridor report">${escapeHtml(corridor.shortName)}</span>
+                      ${noteCount > 0 ? `<span class="note-badge" onclick="openTripNotesModal(${leg.id})">Field Log (${noteCount})</span>` : ""}
                       <span class="leg-train">${escapeHtml(leg.train || "—")}</span>
                       <strong>${Number(leg.km).toLocaleString()} km</strong>
                     </div>
@@ -2179,7 +2990,9 @@
         to: toVal,
         km: Number(document.getElementById("km").value),
         train: document.getElementById("train").value,
-        zone: manualZone || resolveZone({ from: fromVal, to: toVal })
+        zone: manualZone || resolveZone({ from: fromVal, to: toVal }),
+        notes: [],
+        pins: []
       };
 
       trips.push(newTrip);
@@ -2243,10 +3056,10 @@
       const y = new Date().getFullYear();
       const m = String(new Date().getMonth() + 1).padStart(2, "0");
       trips = [
-        { id: 1, date: `${y}-02-14`, from: "New Delhi (NDLS)", to: "Agra Cantt (AGC)", km: 195, train: "12050 Gatimaan Express", zone: "NCR" },
-        { id: 2, date: `${y}-08-10`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12562 Swatantrata Senani Express", zone: "NR" },
-        { id: 3, date: `${y}-${m}-04`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12560 Shiv Ganga Express", zone: "NR" },
-        { id: 4, date: `${y}-${m}-05`, from: "Varanasi Jn (BSB)", to: "Howrah Jn (HWH)", km: 678, train: "12334 Vibhuti Express", zone: "ER" }
+        { id: 1, date: `${y}-02-14`, from: "New Delhi (NDLS)", to: "Agra Cantt (AGC)", km: 195, train: "12050 Gatimaan Express", zone: "NCR", notes: [], pins: [] },
+        { id: 2, date: `${y}-08-10`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12562 Swatantrata Senani Express", zone: "NR", notes: [], pins: [] },
+        { id: 3, date: `${y}-${m}-04`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12560 Shiv Ganga Express", zone: "NR", notes: [], pins: [] },
+        { id: 4, date: `${y}-${m}-05`, from: "Varanasi Jn (BSB)", to: "Howrah Jn (HWH)", km: 678, train: "12334 Vibhuti Express", zone: "ER", notes: [], pins: [] }
       ];
       focusedGroupNumber = null;
       saveAndRender();
@@ -2261,7 +3074,7 @@
       }
     });
 
-    // 10. Register Service Worker (enables Chrome "Install" on Android)
+    // 10. Register Service Worker
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js");
     }
@@ -2269,6 +3082,7 @@
     // Start everything
     renderDashboard();
     renderMap();
+    loadDispatches();
     loadStations();
     loadTrains();
   </script>
