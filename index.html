@@ -44,7 +44,7 @@
     }
     .btn-primary { background: #1d4ed8; color: white; }
     .btn-secondary { background: #e2e8f0; color: #1e293b; }
-    .btn-danger { background: #fee2e2; color: #b91c1c; padding: 4px 10px; font-size: 0.8rem; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; padding: 4px 10px; font-size: 0.78rem; }
 
     /* Summary Cards */
     .stats-grid {
@@ -112,10 +112,86 @@
     .bar-track { background: #e2e8f0; height: 10px; border-radius: 6px; overflow: hidden; }
     .bar-fill { background: #1d4ed8; height: 100%; border-radius: 6px; }
 
-    /* Trip History Table */
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
-    th { color: #64748b; font-weight: 600; }
+    /* Map Legend & Markers */
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 0.82rem;
+    }
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .step-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Chronological & Grouped Journey Log */
+    .log-list { display: grid; gap: 14px; }
+    .trip-group {
+      border: 1px solid #e2e8f0;
+      border-left: 5px solid #1d4ed8;
+      border-radius: 10px;
+      padding: 14px;
+      background: #ffffff;
+    }
+    .group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .group-title { font-size: 0.98rem; font-weight: 700; color: #0f172a; }
+    .group-meta { font-size: 0.82rem; color: #64748b; margin-top: 2px; }
+    .group-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .leg-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: #f8fafc;
+      margin-top: 6px;
+      font-size: 0.88rem;
+    }
+    .leg-info { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .leg-date { color: #64748b; font-weight: 600; min-width: 84px; }
+    .leg-train { color: #475569; font-size: 0.83rem; }
     .empty { color: #94a3b8; font-size: 0.9rem; padding: 12px 0; }
   </style>
 </head>
@@ -178,13 +254,13 @@
           <input type="text" id="to" list="stationsList" placeholder="Loading stations..." required />
         </div>
         <div>
-          <label for="km">Distance (km)</label>
-          <input type="number" id="km" min="1" placeholder="Auto-calculates when stations are picked" required />
-          <div class="hint" id="kmHint">Auto-estimated from station coordinates (you can edit it)</div>
+          <label for="train">Train Name / Number (Optional — improves track accuracy)</label>
+          <input type="text" id="train" list="trainsList" placeholder="Search train number or name..." />
         </div>
         <div>
-          <label for="train">Train Name / Number (Optional)</label>
-          <input type="text" id="train" list="trainsList" placeholder="Search train number or name..." />
+          <label for="km">Distance (km)</label>
+          <input type="number" id="km" min="1" placeholder="Auto-calculates from rail route" required />
+          <div class="hint" id="kmHint">Calculates along actual railway route when stations are picked</div>
         </div>
         <button type="submit" class="btn btn-primary">+ Add Journey</button>
       </form>
@@ -205,26 +281,16 @@
   <!-- Interactive Map -->
   <section class="card" style="margin-bottom: 24px;">
     <h2>My Railway Map</h2>
-    <div id="map" style="height: 420px; border-radius: 8px;"></div>
+    <div id="map" style="height: 440px; border-radius: 8px;"></div>
+    <div id="mapLegend" class="map-legend"></div>
   </section>
 
-  <!-- Journey Ledger Table -->
+  <!-- Chronological Grouped Journey Log -->
   <section class="card">
-    <h2>Journey History</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Route</th>
-          <th>Train</th>
-          <th>Distance</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody id="tripTableBody">
-        <tr><td colspan="5" class="empty">No trips recorded yet.</td></tr>
-      </tbody>
-    </table>
+    <h2>Journey History (Chronological • Auto-Grouped)</h2>
+    <div id="tripLogContainer" class="log-list">
+      <div class="empty">No trips recorded yet.</div>
+    </div>
   </section>
 
   <!-- =========================================
@@ -233,6 +299,18 @@
   <script>
     // Configure PDF.js worker
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    // High-contrast colors for distinguishing routes on Satellite imagery
+    const ROUTE_COLORS = [
+      "#f97316", // Orange
+      "#38bdf8", // Sky Blue
+      "#facc15", // Yellow
+      "#f472b6", // Pink
+      "#4ade80", // Green
+      "#c084fc", // Purple
+      "#fb7185", // Rose
+      "#2dd4bf"  // Teal
+    ];
 
     // 1. Load saved trips from browser storage
     let trips = JSON.parse(localStorage.getItem("railway_trips")) || [];
@@ -281,25 +359,28 @@
       }
     }
 
-    // 1C. Trains list
+    // 1C. Trains list + track geometry storage
     let allTrains = [
-      "22436 New Delhi - Varanasi Vande Bharat",
-      "22435 Varanasi - New Delhi Vande Bharat",
-      "12559 Shiv Ganga Express",
-      "12560 Shiv Ganga Express",
-      "12562 Swatantrata Senani Express",
-      "12561 Swatantrata Senani Express",
-      "12050 Gatimaan Express",
-      "12049 Gatimaan Express",
-      "12301 Howrah Rajdhani Express",
-      "12302 Howrah Rajdhani Express",
-      "12334 Vibhuti Express",
-      "12333 Vibhuti Express",
-      "12418 Prayagraj Express",
-      "12417 Prayagraj Express",
-      "15127 Kashi Vishwanath Express",
-      "15128 Kashi Vishwanath Express"
+      { number: "22436", label: "22436 New Delhi - Varanasi Vande Bharat", coords: null },
+      { number: "22435", label: "22435 Varanasi - New Delhi Vande Bharat", coords: null },
+      { number: "12559", label: "12559 Shiv Ganga Express", coords: null },
+      { number: "12560", label: "12560 Shiv Ganga Express", coords: null },
+      { number: "12562", label: "12562 Swatantrata Senani Express", coords: null },
+      { number: "12561", label: "12561 Swatantrata Senani Express", coords: null },
+      { number: "12050", label: "12050 Gatimaan Express", coords: null },
+      { number: "12049", label: "12049 Gatimaan Express", coords: null },
+      { number: "12301", label: "12301 Howrah Rajdhani Express", coords: null },
+      { number: "12302", label: "12302 Howrah Rajdhani Express", coords: null },
+      { number: "12334", label: "12334 Vibhuti Express", coords: null },
+      { number: "12333", label: "12333 Vibhuti Express", coords: null },
+      { number: "12418", label: "12418 Prayagraj Express", coords: null },
+      { number: "12417", label: "12417 Prayagraj Express", coords: null },
+      { number: "15127", label: "15127 Kashi Vishwanath Express", coords: null },
+      { number: "15128", label: "15128 Kashi Vishwanath Express", coords: null }
     ];
+
+    const trainByNumber = new Map();
+    const routeCache = new Map();
 
     async function loadTrains() {
       const trainInput = document.getElementById("train");
@@ -309,13 +390,206 @@
         const response = await fetch(url);
         const data = await response.json();
 
-        const loadedTrains = data.features
-          .filter(f => f.properties && f.properties.number && f.properties.name)
-          .map(f => `${f.properties.number} ${f.properties.name}`);
+        const loadedTrains = [];
+        data.features.forEach(f => {
+          if (f.properties && f.properties.number && f.properties.name) {
+            const num = String(f.properties.number).trim();
+            const coords = (f.geometry && f.geometry.type === "LineString" && Array.isArray(f.geometry.coordinates))
+              ? f.geometry.coordinates
+              : null;
 
-        allTrains = [...allTrains, ...loadedTrains];
-        trainInput.placeholder = `Search ${allTrains.length.toLocaleString()} trains (e.g. 12559)`;
-      } catch (error) {}
+            const entry = { number: num, label: `${num} ${f.properties.name}`, coords };
+            loadedTrains.push(entry);
+            if (coords && coords.length >= 2) {
+              trainByNumber.set(num, coords);
+            }
+          }
+        });
+
+        // Merge without duplicating starter numbers
+        const existingNums = new Set(loadedTrains.map(t => t.number));
+        const uniqueStarters = allTrains.filter(t => !existingNums.has(t.number));
+        allTrains = [...uniqueStarters, ...loadedTrains];
+
+        trainInput.placeholder = `Search ${allTrains.length.toLocaleString()} trains (track geometry ready)`;
+        routeCache.clear();
+        renderMap(); // Upgrade lines on map to real railway tracks
+      } catch (error) {
+        // Keep starter list if offline
+      }
+    }
+
+    // =========================================
+    // RAILWAY TRACK GEOMETRY & DISTANCE ENGINE
+    // =========================================
+    function haversineKm(lon1, lat1, lon2, lat2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    // Slice a train's LineString between the closest vertices to From and To
+    function sliceTrack(lineCoords, fromCoord, toCoord, maxToleranceDeg = 0.25) {
+      let bestI = -1, bestDistFrom = Infinity;
+      let bestJ = -1, bestDistTo = Infinity;
+
+      for (let i = 0; i < lineCoords.length; i++) {
+        const [lon, lat] = lineCoords[i];
+        const dFrom = Math.abs(lon - fromCoord[0]) + Math.abs(lat - fromCoord[1]);
+        if (dFrom < bestDistFrom) {
+          bestDistFrom = dFrom;
+          bestI = i;
+        }
+        const dTo = Math.abs(lon - toCoord[0]) + Math.abs(lat - toCoord[1]);
+        if (dTo < bestDistTo) {
+          bestDistTo = dTo;
+          bestJ = i;
+        }
+      }
+
+      if (bestDistFrom > maxToleranceDeg || bestDistTo > maxToleranceDeg || bestI === bestJ) {
+        return null;
+      }
+
+      let segment;
+      if (bestI < bestJ) {
+        segment = lineCoords.slice(bestI, bestJ + 1);
+      } else {
+        segment = lineCoords.slice(bestJ, bestI + 1).reverse();
+      }
+
+      // Snap start and end smoothly to the exact stations
+      const fullPath = [fromCoord, ...segment.slice(1, -1), toCoord];
+      return fullPath;
+    }
+
+    function pathLengthKm(coords) {
+      let total = 0;
+      for (let i = 1; i < coords.length; i++) {
+        total += haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
+      }
+      return total;
+    }
+
+    // Find best actual railway track between two stations
+    function findRailRoute(fromCoord, toCoord, trainText) {
+      const trainNumMatch = (trainText || "").match(/\b(\d{5})\b/);
+      const trainNum = trainNumMatch ? trainNumMatch[1] : "";
+      const cacheKey = `${fromCoord[0].toFixed(3)},${fromCoord[1].toFixed(3)}|${toCoord[0].toFixed(3)},${toCoord[1].toFixed(3)}|${trainNum}`;
+
+      if (routeCache.has(cacheKey)) return routeCache.get(cacheKey);
+
+      // 1. Try the exact train number entered by the user
+      if (trainNum && trainByNumber.has(trainNum)) {
+        const sliced = sliceTrack(trainByNumber.get(trainNum), fromCoord, toCoord, 0.35);
+        if (sliced) {
+          const result = { coords: sliced, isRailTrack: true, km: Math.round(pathLengthKm(sliced) * 1.04) };
+          routeCache.set(cacheKey, result);
+          return result;
+        }
+      }
+
+      // 2. Otherwise search all loaded trains for one connecting both stations (pick shortest real track)
+      let bestSegment = null;
+      let bestLen = Infinity;
+      const straightDist = haversineKm(fromCoord[0], fromCoord[1], toCoord[0], toCoord[1]);
+
+      for (const lineCoords of trainByNumber.values()) {
+        const sliced = sliceTrack(lineCoords, fromCoord, toCoord, 0.18);
+        if (sliced) {
+          const len = pathLengthKm(sliced);
+          // Reject wildly detouring trains (> 1.8x straight line)
+          if (len < bestLen && len < straightDist * 1.8) {
+            bestLen = len;
+            bestSegment = sliced;
+          }
+        }
+      }
+
+      if (bestSegment) {
+        const result = { coords: bestSegment, isRailTrack: true, km: Math.round(bestLen * 1.04) };
+        routeCache.set(cacheKey, result);
+        return result;
+      }
+
+      // 3. Fallback: direct estimate
+      const fallback = {
+        coords: [fromCoord, toCoord],
+        isRailTrack: false,
+        km: Math.round(straightDist * 1.18)
+      };
+      routeCache.set(cacheKey, fallback);
+      return fallback;
+    }
+
+    // =========================================
+    // SMART CHRONOLOGICAL AUTO-GROUPING ENGINE
+    // =========================================
+    function getStationKey(label) {
+      if (!label) return "";
+      const codeMatch = label.match(/\(([A-Za-z]{2,5})\)/);
+      return codeMatch ? codeMatch[1].toUpperCase() : label.trim().toLowerCase();
+    }
+
+    function getGroupedJourneys() {
+      // Strictly chronological: oldest date first
+      const sorted = [...trips].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+      const groups = [];
+
+      sorted.forEach(trip => {
+        if (groups.length === 0) {
+          groups.push([trip]);
+          return;
+        }
+
+        const currentGroup = groups[groups.length - 1];
+        const prevTrip = currentGroup[currentGroup.length - 1];
+
+        const d1 = new Date(prevTrip.date + "T00:00:00");
+        const d2 = new Date(trip.date + "T00:00:00");
+        const daysDiff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+
+        const isConnectedStation = getStationKey(prevTrip.to) === getStationKey(trip.from);
+
+        // Group if consecutive/same day (<= 1 day) OR connected station within 3 days
+        if (daysDiff <= 1 || (daysDiff <= 3 && isConnectedStation)) {
+          currentGroup.push(trip);
+        } else {
+          groups.push([trip]);
+        }
+      });
+
+      return groups.map((legs, index) => {
+        const color = ROUTE_COLORS[index % ROUTE_COLORS.length];
+        const totalKm = legs.reduce((sum, l) => sum + (Number(l.km) || 0), 0);
+
+        // Build readable movement chain: A → B → C (or A → B ⇢ C → D if transfer gap)
+        let chain = legs[0].from;
+        for (let i = 0; i < legs.length; i++) {
+          if (i > 0 && getStationKey(legs[i - 1].to) !== getStationKey(legs[i].from)) {
+            chain += `  ⇢  ${legs[i].from}`;
+          }
+          chain += ` → ${legs[i].to}`;
+        }
+
+        const startDate = legs[0].date;
+        const endDate = legs[legs.length - 1].date;
+        const dateRange = startDate === endDate ? startDate : `${startDate} to ${endDate}`;
+
+        return {
+          groupNumber: index + 1,
+          color,
+          legs,
+          totalKm,
+          chain,
+          dateRange
+        };
+      });
     }
 
     // 1D. Ticket PDF Reader
@@ -335,7 +609,7 @@
 
         const filled = [];
 
-        // A. Extract Date (e.g. 14-Nov-2026 or 14/11/2026)
+        // A. Date
         const monthMap = {
           jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
           jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
@@ -354,14 +628,13 @@
           filled.push("Date");
         }
 
-        // B. Extract Stations like "NEW DELHI (NDLS)"
+        // B. Stations
         const stationRegex = /([A-Z][A-Z\s\.]{1,28})\s*\(([A-Z]{2,5})\)/g;
         const foundStations = [];
         let match;
         while ((match = stationRegex.exec(rawText)) !== null) {
           const name = match[1].trim().replace(/\s+/g, " ");
           const code = match[2].trim();
-          // Skip noise like "(IRCTC)" or "(ERS)"
           if (["IRCTC", "ERS", "CNF", "RAC", "WL", "GN", "TQ", "PQWL", "RLWL"].includes(code)) continue;
           const label = `${name} (${code})`;
           if (!foundStations.some(s => s.endsWith(`(${code})`))) {
@@ -377,7 +650,7 @@
           filled.push("Stations");
         }
 
-        // C. Extract Train Number & Name (e.g. "12559 / SHIV GANGA EXP")
+        // C. Train
         const trainMatch = rawText.match(/\b(\d{5})\s*[\/\-]\s*([A-Z0-9\s\-]{3,35})/);
         if (trainMatch) {
           const cleanName = trainMatch[2].replace(/\s+(Quota|Class|Distance|Booking|Date).*/i, "").trim();
@@ -385,7 +658,7 @@
           filled.push("Train");
         }
 
-        // D. Extract Distance (e.g. "759 KM")
+        // D. Distance
         const distMatch = rawText.match(/(?:Distance\s*[:\-]?\s*)?(\d{2,4})\s*KM\b/i);
         if (distMatch) {
           document.getElementById("km").value = Number(distMatch[1]);
@@ -398,52 +671,38 @@
         if (filled.length > 0) {
           statusEl.textContent = `Auto-filled: ${filled.join(", ")}. Review below and click + Add Journey.`;
         } else {
-          statusEl.textContent = "Could not detect ticket details — this PDF may be an image/scan instead of text.";
+          statusEl.textContent = "Could not detect ticket details — this PDF may be an image/scan.";
         }
       } catch (err) {
         statusEl.textContent = "Error reading PDF. Please make sure it is an unlocked ticket PDF.";
       }
     });
 
-    // Filter stations as you type
+    // Search suggestions
     function updateStationSuggestions(typedText) {
       const datalist = document.getElementById("stationsList");
       const query = typedText.trim().toLowerCase();
-
-      if (query.length < 2) {
-        datalist.innerHTML = "";
-        return;
-      }
+      if (query.length < 2) { datalist.innerHTML = ""; return; }
 
       const matches = allStations
         .filter(station => station.label.toLowerCase().includes(query))
         .slice(0, 15);
 
-      datalist.innerHTML = matches
-        .map(station => `<option value="${station.label}"></option>`)
-        .join("");
+      datalist.innerHTML = matches.map(s => `<option value="${s.label}"></option>`).join("");
     }
 
-    // Filter trains as you type
     function updateTrainSuggestions(typedText) {
       const datalist = document.getElementById("trainsList");
       const query = typedText.trim().toLowerCase();
-
-      if (query.length < 2) {
-        datalist.innerHTML = "";
-        return;
-      }
+      if (query.length < 2) { datalist.innerHTML = ""; return; }
 
       const matches = allTrains
-        .filter(train => train.toLowerCase().includes(query))
+        .filter(train => train.label.toLowerCase().includes(query))
         .slice(0, 15);
 
-      datalist.innerHTML = matches
-        .map(train => `<option value="${train}"></option>`)
-        .join("");
+      datalist.innerHTML = matches.map(t => `<option value="${t.label}"></option>`).join("");
     }
 
-    // Find station by exact label OR by its (CODE) in parentheses
     function findStation(text) {
       if (!text) return null;
       const clean = text.trim().toLowerCase();
@@ -458,29 +717,18 @@
       return null;
     }
 
-    // Auto-calculate estimated rail distance (Haversine x 1.18 rail factor)
     function autoCalculateDistance() {
       const fromSt = findStation(document.getElementById("from").value);
       const toSt = findStation(document.getElementById("to").value);
+      const trainText = document.getElementById("train").value;
 
       if (!fromSt || !toSt || !fromSt.coords || !toSt.coords) return;
 
-      const [lon1, lat1] = fromSt.coords;
-      const [lon2, lat2] = toSt.coords;
-
-      const R = 6371;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-        Math.sin(dLon / 2) * Math.sin(dLon / 2);
-
-      const straightKm = R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-      const estimatedRailKm = Math.round(straightKm * 1.18);
-
-      document.getElementById("km").value = estimatedRailKm;
-      document.getElementById("kmHint").textContent = `Auto-estimated ~${estimatedRailKm} km (editable)`;
+      const route = findRailRoute(fromSt.coords, toSt.coords, trainText);
+      document.getElementById("km").value = route.km;
+      document.getElementById("kmHint").textContent = route.isRailTrack
+        ? `Calculated along railway track: ~${route.km} km (editable)`
+        : `Estimated direct rail distance: ~${route.km} km (editable)`;
     }
 
     document.getElementById("from").addEventListener("input", e => {
@@ -493,9 +741,12 @@
     });
     document.getElementById("train").addEventListener("input", e => {
       updateTrainSuggestions(e.target.value);
+      autoCalculateDistance();
     });
 
-    // 2. Initialize Map with Satellite & Standard Switcher (Full India Borders via gl=IN)
+    // =========================================
+    // MAP WITH TRACK ROUTES, COLORS & ARROWS
+    // =========================================
     const satelliteHybrid = L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&gl=IN", {
       attribution: "© Google Maps"
     });
@@ -520,33 +771,135 @@
 
     const routeLayer = L.layerGroup().addTo(map);
 
+    // Create a rotated directional arrow icon at a point along the track
+    function addDirectionArrow(p1, p2, color, popupHtml) {
+      const midLat = (p1[0] + p2[0]) / 2;
+      const midLon = (p1[1] + p2[1]) / 2;
+
+      const dx = (p2[1] - p1[1]) * Math.cos(midLat * Math.PI / 180);
+      const dy = -(p2[0] - p1[0]);
+      const angle = Math.atan2(dy, dx) * (180 / Math.PI);
+
+      const arrowIcon = L.divIcon({
+        className: "",
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+        html: `<div style="transform: rotate(${angle}deg); width:18px; height:18px; display:flex; align-items:center; justify-content:center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="${color}" stroke="#0f172a" stroke-width="2">
+            <polygon points="3,4 21,12 3,20 7,12"></polygon>
+          </svg>
+        </div>`
+      });
+
+      L.marker([midLat, midLon], { icon: arrowIcon })
+        .bindPopup(popupHtml)
+        .addTo(routeLayer);
+    }
+
     function renderMap() {
       routeLayer.clearLayers();
+      const groups = getGroupedJourneys();
       const plottedCoords = [];
+      const legendEl = document.getElementById("mapLegend");
 
-      trips.forEach(trip => {
-        const fromSt = findStation(trip.from);
-        const toSt = findStation(trip.to);
+      if (groups.length === 0) {
+        legendEl.innerHTML = "";
+        return;
+      }
 
-        if (fromSt && toSt && fromSt.coords && toSt.coords) {
-          const p1 = [fromSt.coords[1], fromSt.coords[0]];
-          const p2 = [toSt.coords[1], toSt.coords[0]];
+      const legendItems = [];
 
-          L.polyline([p1, p2], { color: "#f97316", weight: 3.5, opacity: 0.9 })
-            .bindPopup(`<strong>${trip.from} → ${trip.to}</strong><br>${trip.km} km${trip.train ? "<br>" + trip.train : ""}`)
-            .addTo(routeLayer);
+      groups.forEach(group => {
+        const color = group.color;
+        legendItems.push(`
+          <span class="legend-pill">
+            <span class="color-dot" style="background:${color};"></span>
+            <strong>Trip ${group.groupNumber}:</strong> ${group.chain} (${group.dateRange})
+          </span>
+        `);
 
-          L.circleMarker(p1, { radius: 5, color: "#ffffff", weight: 2, fillColor: "#f97316", fillOpacity: 1 })
-            .bindPopup(trip.from)
-            .addTo(routeLayer);
+        let stepCounter = 1;
 
-          L.circleMarker(p2, { radius: 5, color: "#ffffff", weight: 2, fillColor: "#f97316", fillOpacity: 1 })
-            .bindPopup(trip.to)
-            .addTo(routeLayer);
+        group.legs.forEach((trip, legIdx) => {
+          const fromSt = findStation(trip.from);
+          const toSt = findStation(trip.to);
 
-          plottedCoords.push(p1, p2);
-        }
+          if (!fromSt || !toSt || !fromSt.coords || !toSt.coords) return;
+
+          const route = findRailRoute(fromSt.coords, toSt.coords, trip.train);
+          const latLngs = route.coords.map(c => [c[1], c[0]]); // Convert [lon, lat] -> [lat, lng]
+
+          const legLabel = group.legs.length > 1
+            ? `Trip ${group.groupNumber} • Leg ${legIdx + 1} of ${group.legs.length}`
+            : `Trip ${group.groupNumber}`;
+
+          const popupHtml = `
+            <strong>${legLabel}</strong><br>
+            ${trip.date}<br>
+            <strong>${trip.from} → ${trip.to}</strong><br>
+            ${Number(trip.km).toLocaleString()} km${trip.train ? "<br>" + trip.train : ""}
+          `;
+
+          // Draw railway route polyline
+          L.polyline(latLngs, {
+            color: color,
+            weight: 4,
+            opacity: 0.92,
+            dashArray: route.isRailTrack ? null : "7, 7"
+          }).bindPopup(popupHtml).addTo(routeLayer);
+
+          // Add directional arrow(s) along the route
+          const midIdx = Math.floor((latLngs.length - 1) / 2);
+          addDirectionArrow(latLngs[midIdx], latLngs[midIdx + 1], color, popupHtml);
+
+          if (latLngs.length >= 6) {
+            const q1 = Math.floor((latLngs.length - 1) * 0.25);
+            const q3 = Math.floor((latLngs.length - 1) * 0.75);
+            addDirectionArrow(latLngs[q1], latLngs[q1 + 1], color, popupHtml);
+            addDirectionArrow(latLngs[q3], latLngs[q3 + 1], color, popupHtml);
+          }
+
+          // Numbered station badges for multi-leg journeys; clean start/end dots for single trips
+          const startPoint = latLngs[0];
+          const endPoint = latLngs[latLngs.length - 1];
+
+          if (group.legs.length > 1) {
+            if (legIdx === 0 || getStationKey(group.legs[legIdx - 1].to) !== getStationKey(trip.from)) {
+              const startIcon = L.divIcon({
+                className: "",
+                iconSize: [20, 20],
+                iconAnchor: [10, 10],
+                html: `<div class="step-badge" style="background:${color};">${stepCounter++}</div>`
+              });
+              L.marker(startPoint, { icon: startIcon })
+                .bindPopup(`<strong>Stop ${stepCounter - 1}:</strong> ${trip.from}<br>${trip.date}`)
+                .addTo(routeLayer);
+            }
+
+            const endIcon = L.divIcon({
+              className: "",
+              iconSize: [20, 20],
+              iconAnchor: [10, 10],
+              html: `<div class="step-badge" style="background:${color};">${stepCounter++}</div>`
+            });
+            L.marker(endPoint, { icon: endIcon })
+              .bindPopup(`<strong>Stop ${stepCounter - 1}:</strong> ${trip.to}<br>${trip.date}`)
+              .addTo(routeLayer);
+          } else {
+            L.circleMarker(startPoint, { radius: 5, color: "#ffffff", weight: 2, fillColor: color, fillOpacity: 1 })
+              .bindPopup(`<strong>Start:</strong> ${trip.from}`)
+              .addTo(routeLayer);
+
+            L.circleMarker(endPoint, { radius: 6, color: "#0f172a", weight: 2, fillColor: color, fillOpacity: 1 })
+              .bindPopup(`<strong>Destination:</strong> ${trip.to}`)
+              .addTo(routeLayer);
+          }
+
+          latLngs.forEach(pt => plottedCoords.push(pt));
+        });
       });
+
+      legendEl.innerHTML = legendItems.join("");
 
       if (plottedCoords.length > 0) {
         map.fitBounds(plottedCoords, { padding: [30, 30] });
@@ -560,7 +913,7 @@
       renderMap();
     }
 
-    // 4. Calculate totals, hotspots, monthly chart, and history table
+    // 4. Calculate totals, hotspots, monthly chart, and chronological grouped log
     function renderDashboard() {
       const now = new Date();
       const currentYear = now.getFullYear();
@@ -639,21 +992,46 @@
           }).join("");
       }
 
-      // History Table
-      const tbody = document.getElementById("tripTableBody");
-      if (trips.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="empty">No trips recorded yet.</td></tr>`;
+      // Chronological Grouped Log
+      const logContainer = document.getElementById("tripLogContainer");
+      const groups = getGroupedJourneys();
+
+      if (groups.length === 0) {
+        logContainer.innerHTML = `<div class="empty">No trips recorded yet.</div>`;
       } else {
-        const sortedTrips = [...trips].sort((a, b) => b.date.localeCompare(a.date));
-        tbody.innerHTML = sortedTrips.map(trip => `
-          <tr>
-            <td>${trip.date}</td>
-            <td><strong>${trip.from}</strong> → <strong>${trip.to}</strong></td>
-            <td>${trip.train || "—"}</td>
-            <td>${Number(trip.km).toLocaleString()} km</td>
-            <td><button class="btn btn-danger" onclick="deleteTrip(${trip.id})">Delete</button></td>
-          </tr>
-        `).join("");
+        logContainer.innerHTML = groups.map(group => {
+          const isMulti = group.legs.length > 1;
+          return `
+            <div class="trip-group" style="border-left-color: ${group.color};">
+              <div class="group-header">
+                <div>
+                  <div class="group-title">
+                    <span class="color-dot" style="background:${group.color}; margin-right:6px;"></span>
+                    ${group.chain}
+                  </div>
+                  <div class="group-meta">
+                    Trip #${group.groupNumber} • ${group.dateRange} • <strong>${group.totalKm.toLocaleString()} km</strong>
+                  </div>
+                </div>
+                <span class="group-badge">
+                  ${isMulti ? `Connected Journey (${group.legs.length} legs)` : "Single Journey"}
+                </span>
+              </div>
+
+              ${group.legs.map((leg, i) => `
+                <div class="leg-row">
+                  <div class="leg-info">
+                    <span class="leg-date">${leg.date}</span>
+                    <span>${isMulti ? `<strong>Leg ${i + 1}:</strong> ` : ""}<strong>${leg.from}</strong> → <strong>${leg.to}</strong></span>
+                    <span class="leg-train">${leg.train || "—"}</span>
+                    <strong>${Number(leg.km).toLocaleString()} km</strong>
+                  </div>
+                  <button class="btn btn-danger" onclick="deleteTrip(${leg.id})">Delete</button>
+                </div>
+              `).join("")}
+            </div>
+          `;
+        }).join("");
       }
     }
 
@@ -675,7 +1053,7 @@
       this.reset();
       document.getElementById("ticketPdf").value = "";
       document.getElementById("pdfStatus").textContent = "Reads ticket locally on your device — never uploaded anywhere.";
-      document.getElementById("kmHint").textContent = "Auto-estimated from station coordinates (you can edit it)";
+      document.getElementById("kmHint").textContent = "Calculates along actual railway route when stations are picked";
     });
 
     // 6. Delete a single trip
@@ -684,16 +1062,15 @@
       saveAndRender();
     }
 
-    // 7. Load Sample Trips
+    // 7. Load Sample Trips (Demonstrates chronological order + connected multi-leg grouping)
     document.getElementById("loadSampleBtn").addEventListener("click", function () {
       const y = new Date().getFullYear();
       const m = String(new Date().getMonth() + 1).padStart(2, "0");
       trips = [
-        { id: 1, date: `${y}-${m}-02`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "22436 New Delhi - Varanasi Vande Bharat" },
-        { id: 2, date: `${y}-${m}-04`, from: "Varanasi Jn (BSB)", to: "New Delhi (NDLS)", km: 759, train: "12559 Shiv Ganga Express" },
-        { id: 3, date: `${y}-02-14`, from: "New Delhi (NDLS)", to: "Agra Cantt (AGC)", km: 195, train: "12050 Gatimaan Express" },
-        { id: 4, date: `${y}-05-19`, from: "Varanasi Jn (BSB)", to: "Howrah Jn (HWH)", km: 678, train: "12334 Vibhuti Express" },
-        { id: 5, date: `${y}-08-10`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12562 Swatantrata Senani Express" }
+        { id: 1, date: `${y}-02-14`, from: "New Delhi (NDLS)", to: "Agra Cantt (AGC)", km: 195, train: "12050 Gatimaan Express" },
+        { id: 2, date: `${y}-08-10`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12562 Swatantrata Senani Express" },
+        { id: 3, date: `${y}-${m}-04`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12560 Shiv Ganga Express" },
+        { id: 4, date: `${y}-${m}-05`, from: "Varanasi Jn (BSB)", to: "Howrah Jn (HWH)", km: 678, train: "12334 Vibhuti Express" }
       ];
       saveAndRender();
     });
