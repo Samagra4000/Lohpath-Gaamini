@@ -277,6 +277,7 @@
     .cat-Railways { background: #dbeafe; color: #1e40af; }
     .cat-Terrain { background: #dcfce7; color: #166534; }
     .cat-Culture { background: #f3e8ff; color: #6b21a8; }
+    .cat-Places { background: #e0f2fe; color: #0369a1; }
 
     .dispatch-source {
       font-size: 0.74rem;
@@ -780,14 +781,15 @@
         <!-- Curiosity Dispatches Column -->
         <div class="card">
           <h2>Curiosity Dispatches</h2>
-          <div class="filter-pills" id="dispatchFilters">
-            <button class="filter-pill active" data-cat="All">All</button>
-            <button class="filter-pill" data-cat="Kings">Kings</button>
-            <button class="filter-pill" data-cat="Trade">Trade</button>
-            <button class="filter-pill" data-cat="Railways">Railways</button>
-            <button class="filter-pill" data-cat="Terrain">Terrain</button>
-            <button class="filter-pill" data-cat="Culture">Culture</button>
-          </div>
+         <div class="filter-pills" id="dispatchFilters">
+  <button class="filter-pill active" data-cat="All">All</button>
+  <button class="filter-pill" data-cat="Places">Places to Visit</button>
+  <button class="filter-pill" data-cat="Kings">Kings</button>
+  <button class="filter-pill" data-cat="Trade">Trade</button>
+  <button class="filter-pill" data-cat="Railways">Railways</button>
+  <button class="filter-pill" data-cat="Terrain">Terrain</button>
+  <button class="filter-pill" data-cat="Culture">Culture</button>
+</div>
           <div id="dispatchesFeed">
             <div class="empty">Loading historical dispatches...</div>
           </div>
@@ -1565,13 +1567,25 @@
     }
 
     function classifyWikiCategory(title, extract) {
-      const text = `${title} ${extract}`;
-      if (/\b(railway|station|junction|locomotive|viaduct|rail bridge|metro|train)\b/i.test(text)) return "Railways";
-      if (/\b(fort|palace|battle|kingdom|empire|dynasty|sultan|mughal|maharaja|king|tomb|mausoleum|citadel|nawab|british raj)\b/i.test(text)) return "Kings";
-      if (/\b(river|hill|plateau|lake|dam|waterfall|forest|mountain|valley|pass|doab|canal|ghat|wildlife|sanctuary)\b/i.test(text)) return "Terrain";
-      if (/\b(road|highway|port|market|bazaar|trade|sarai|caravan|silk|industrial)\b/i.test(text)) return "Trade";
-      return "Culture";
-    }
+  const t = title || "";
+  const full = `${t} ${extract || ""}`;
+
+  // 1. Check Title first (high accuracy, avoids body-text false matches)
+  if (/\b(railway|station|junction|metro|viaduct|locomotive|rail bridge)\b/i.test(t)) return "Railways";
+  if (/\b(temple|mandir|masjid|mosque|gurudwara|church|shrine|museum|park|garden|zoo|monument|memorial|tomb|mausoleum|fort|qila|palace|mahal|ghat|bazaar|market|stepwell|baoli|observatory|planetarium|gate|minar|tower|ashram|stupa|caves)\b/i.test(t)) return "Places";
+  if (/\b(river|hill|hills|plateau|lake|dam|waterfall|forest|mountain|valley|pass|doab|canal|wildlife|sanctuary|national park)\b/i.test(t)) return "Terrain";
+  if (/\b(battle|dynasty|empire|kingdom|sultanate|rebellion|siege)\b/i.test(t)) return "Kings";
+  if (/\b(road|highway|port|expressway|corridor|silk route)\b/i.test(t)) return "Trade";
+
+  // 2. Fallback to first-paragraph summary
+  if (/\b(tourist attraction|heritage site|unesco|pilgrimage|place of worship|monument|museum|public park|fortress)\b/i.test(full)) return "Places";
+  if (/\b(railway station|railway line|locomotive|indian railways)\b/i.test(full)) return "Railways";
+  if (/\b(battle|kingdom|empire|dynasty|sultan|mughal|maharaja|nawab|british raj)\b/i.test(full)) return "Kings";
+  if (/\b(river|plateau|mountain range|wildlife sanctuary|watershed|tributary)\b/i.test(full)) return "Terrain";
+  if (/\b(trade route|caravan|sarai|historic road|grand trunk)\b/i.test(full)) return "Trade";
+
+  return "Culture";
+}
 
     document.getElementById("checkOutsideBtn").addEventListener("click", () => {
       const statusEl = document.getElementById("radarStatus");
