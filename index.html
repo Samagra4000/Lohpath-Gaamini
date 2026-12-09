@@ -139,13 +139,11 @@
         </div>
         <div>
           <label for="from">From Station</label>
-          <!-- EDIT 1: Connected to stationsList -->
-          <input type="text" id="from" list="stationsList" placeholder="e.g., New Delhi (NDLS)" required />
+          <input type="text" id="from" list="stationsList" placeholder="Loading stations..." required />
         </div>
         <div>
           <label for="to">To Station</label>
-          <!-- EDIT 1: Connected to stationsList -->
-          <input type="text" id="to" list="stationsList" placeholder="e.g., Varanasi Jn (BSB)" required />
+          <input type="text" id="to" list="stationsList" placeholder="Loading stations..." required />
         </div>
         <div>
           <label for="km">Distance (km)</label>
@@ -158,7 +156,6 @@
         <button type="submit" class="btn btn-primary">+ Add Journey</button>
       </form>
 
-      <!-- EDIT 2: Empty bucket for station suggestions -->
       <datalist id="stationsList"></datalist>
     </div>
 
@@ -197,17 +194,57 @@
     // 1. Load saved trips from browser storage (or start with an empty list)
     let trips = JSON.parse(localStorage.getItem("railway_trips")) || [];
 
-   let allStations = [];
+    // 1B. Load all Indian Railways stations from GitHub JSON
+    let allStations = [];
 
-async function loadStations() {
-  const response = await fetch("https://raw.githubusercontent.com/datameet/railways/master/stations.json");
-  const data = await response.json();
-  allStations = data.features;
+    async function loadStations() {
+      const fromInput = document.getElementById("from");
+      const toInput = document.getElementById("to");
+      const url = "https://raw.githubusercontent.com/datameet/railways/master/stations.json";
 
-  document.getElementById("from").placeholder = `Loaded ${allStations.length} stations!`;
-}
+      try {
+        const response = await fetch(url);
+        const data = await response.json();
 
-loadStations();
+        allStations = data.features
+          .filter(f => f.properties && f.properties.name && f.properties.code)
+          .map(f => ({
+            label: `${f.properties.name} (${f.properties.code})`,
+            zone: f.properties.zone || "Unknown",
+            coords: f.geometry ? f.geometry.coordinates : null
+          }));
+
+        fromInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. NDLS)`;
+        toInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. BSB)`;
+      } catch (error) {
+        fromInput.placeholder = "Could not load stations (check internet)";
+        toInput.placeholder = "Could not load stations (check internet)";
+      }
+    }
+
+    // Filter stations as you type and show top 15 matches
+    function updateSuggestions(typedText) {
+      const datalist = document.getElementById("stationsList");
+      const query = typedText.trim().toLowerCase();
+
+      if (query.length < 2) {
+        datalist.innerHTML = "";
+        return;
+      }
+
+      const matches = allStations
+        .filter(station => station.label.toLowerCase().includes(query))
+        .slice(0, 15);
+
+      datalist.innerHTML = matches
+        .map(station => `<option value="${station.label}"></option>`)
+        .join("");
+    }
+
+    document.getElementById("from").addEventListener("input", e => updateSuggestions(e.target.value));
+    document.getElementById("to").addEventListener("input", e => updateSuggestions(e.target.value));
+
+    loadStations();
 
     // 2. Save trips to browser storage and redraw the screen
     function saveAndRender() {
