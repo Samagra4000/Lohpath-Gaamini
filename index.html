@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Railway Logbook</title>
 
+  <!-- Leaflet Map Library -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
   <!-- =========================================
        PART 1: STYLING (CSS) — How it looks
        ========================================= -->
@@ -74,6 +78,7 @@
       border-radius: 8px;
       font-size: 0.95rem;
     }
+    .hint { font-size: 0.78rem; color: #64748b; margin-top: 4px; }
 
     /* Hotspots & Monthly Bars */
     .list-item {
@@ -147,16 +152,18 @@
         </div>
         <div>
           <label for="km">Distance (km)</label>
-          <input type="number" id="km" min="1" placeholder="e.g., 759" required />
+          <input type="number" id="km" min="1" placeholder="Auto-calculates when stations are picked" required />
+          <div class="hint" id="kmHint">Auto-estimated from station coordinates (you can edit it)</div>
         </div>
         <div>
           <label for="train">Train Name / Number (Optional)</label>
-          <input type="text" id="train" placeholder="e.g., 22436 Vande Bharat" />
+          <input type="text" id="train" list="trainsList" placeholder="Search train number or name..." />
         </div>
         <button type="submit" class="btn btn-primary">+ Add Journey</button>
       </form>
 
       <datalist id="stationsList"></datalist>
+      <datalist id="trainsList"></datalist>
     </div>
 
     <div class="card">
@@ -166,6 +173,12 @@
       <h2 style="margin-top: 24px;">Monthly Distance (This Year)</h2>
       <div id="monthlyChart" class="empty">No journeys logged this year.</div>
     </div>
+  </section>
+
+  <!-- Interactive Map -->
+  <section class="card" style="margin-bottom: 24px;">
+    <h2>My Railway Map</h2>
+    <div id="map" style="height: 380px; border-radius: 8px;"></div>
   </section>
 
   <!-- Journey Ledger Table -->
@@ -191,12 +204,27 @@
        PART 3: LOGIC (JAVASCRIPT) — How it works
        ========================================= -->
   <script>
-    // 1. Load saved trips from browser storage (or start with an empty list)
+    // 1. Load saved trips from browser storage
     let trips = JSON.parse(localStorage.getItem("railway_trips")) || [];
 
-    // 1B. Load all Indian Railways stations from GitHub JSON
-    let allStations = [];
+    // 1B. Updated modern stations (fixes renamed stations missing from older datasets)
+    const modernStations = [
+      { label: "New Delhi (NDLS)", zone: "NR", coords: [77.2219, 28.6429] },
+      { label: "Varanasi Jn (BSB)", zone: "NR", coords: [82.9869, 25.3268] },
+      { label: "Banaras (BSBS)", zone: "NER", coords: [82.9718, 25.3075] },
+      { label: "Prayagraj Jn (PRYJ)", zone: "NCR", coords: [81.8342, 25.4448] },
+      { label: "Pt. DD Upadhyaya Jn (DDU)", zone: "ECR", coords: [83.1190, 25.2804] },
+      { label: "Ayodhya Dham Jn (AY)", zone: "NR", coords: [82.1998, 26.7878] },
+      { label: "Rani Kamalapati (RKMP)", zone: "WCR", coords: [77.4394, 23.2294] },
+      { label: "Agra Cantt (AGC)", zone: "NCR", coords: [77.9896, 27.1578] },
+      { label: "Howrah Jn (HWH)", zone: "ER", coords: [88.3426, 22.5839] },
+      { label: "Bolpur Shantiniketan (BHP)", zone: "ER", coords: [87.7016, 23.6669] },
+      { label: "Pendra Road (PND)", zone: "SECR", coords: [81.9036, 22.7429] }
+    ];
 
+    let allStations = [...modernStations];
+
+    // Load full Indian Railways stations dataset
     async function loadStations() {
       const fromInput = document.getElementById("from");
       const toInput = document.getElementById("to");
@@ -206,7 +234,7 @@
         const response = await fetch(url);
         const data = await response.json();
 
-        allStations = data.features
+        const loaded = data.features
           .filter(f => f.properties && f.properties.name && f.properties.code)
           .map(f => ({
             label: `${f.properties.name} (${f.properties.code})`,
@@ -214,16 +242,57 @@
             coords: f.geometry ? f.geometry.coordinates : null
           }));
 
+        allStations = [...modernStations, ...loaded];
         fromInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. NDLS)`;
         toInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. BSB)`;
+        renderMap(); // Draw saved routes once coordinates are loaded
       } catch (error) {
-        fromInput.placeholder = "Could not load stations (check internet)";
-        toInput.placeholder = "Could not load stations (check internet)";
+        fromInput.placeholder = "Search stations (offline mode)";
+        toInput.placeholder = "Search stations (offline mode)";
       }
     }
 
-    // Filter stations as you type and show top 15 matches
-    function updateSuggestions(typedText) {
+    // 1C. Starter list of popular trains + background fetch for 5,000+ trains
+    let allTrains = [
+      "22436 New Delhi - Varanasi Vande Bharat",
+      "22435 Varanasi - New Delhi Vande Bharat",
+      "12559 Shiv Ganga Express",
+      "12560 Shiv Ganga Express",
+      "12562 Swatantrata Senani Express",
+      "12561 Swatantrata Senani Express",
+      "12050 Gatimaan Express",
+      "12049 Gatimaan Express",
+      "12301 Howrah Rajdhani Express",
+      "12302 Howrah Rajdhani Express",
+      "12334 Vibhuti Express",
+      "12333 Vibhuti Express",
+      "12418 Prayagraj Express",
+      "12417 Prayagraj Express",
+      "15127 Kashi Vishwanath Express",
+      "15128 Kashi Vishwanath Express"
+    ];
+
+    async function loadTrains() {
+      const trainInput = document.getElementById("train");
+      const url = "https://raw.githubusercontent.com/datameet/railways/master/trains.json";
+
+      try {
+        const response = await fetch(url);
+        const data = await response.json();
+
+        const loadedTrains = data.features
+          .filter(f => f.properties && f.properties.number && f.properties.name)
+          .map(f => `${f.properties.number} ${f.properties.name}`);
+
+        allTrains = [...allTrains, ...loadedTrains];
+        trainInput.placeholder = `Search ${allTrains.length.toLocaleString()} trains (e.g. 12559)`;
+      } catch (error) {
+        // Keep starter list if offline
+      }
+    }
+
+    // Filter stations as you type
+    function updateStationSuggestions(typedText) {
       const datalist = document.getElementById("stationsList");
       const query = typedText.trim().toLowerCase();
 
@@ -241,22 +310,122 @@
         .join("");
     }
 
-    document.getElementById("from").addEventListener("input", e => updateSuggestions(e.target.value));
-    document.getElementById("to").addEventListener("input", e => updateSuggestions(e.target.value));
+    // Filter trains as you type
+    function updateTrainSuggestions(typedText) {
+      const datalist = document.getElementById("trainsList");
+      const query = typedText.trim().toLowerCase();
 
-    loadStations();
+      if (query.length < 2) {
+        datalist.innerHTML = "";
+        return;
+      }
 
-    // 2. Save trips to browser storage and redraw the screen
+      const matches = allTrains
+        .filter(train => train.toLowerCase().includes(query))
+        .slice(0, 15);
+
+      datalist.innerHTML = matches
+        .map(train => `<option value="${train}"></option>`)
+        .join("");
+    }
+
+    // Find a station object by its label or code
+    function findStation(text) {
+      if (!text) return null;
+      const clean = text.trim().toLowerCase();
+      return allStations.find(s => s.label.toLowerCase() === clean);
+    }
+
+    // Auto-calculate estimated rail distance using Haversine formula (x 1.18 rail factor)
+    function autoCalculateDistance() {
+      const fromSt = findStation(document.getElementById("from").value);
+      const toSt = findStation(document.getElementById("to").value);
+
+      if (!fromSt || !toSt || !fromSt.coords || !toSt.coords) return;
+
+      const [lon1, lat1] = fromSt.coords;
+      const [lon2, lat2] = toSt.coords;
+
+      const R = 6371; // Earth radius in km
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+
+      const straightKm = R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      const estimatedRailKm = Math.round(straightKm * 1.18);
+
+      document.getElementById("km").value = estimatedRailKm;
+      document.getElementById("kmHint").textContent = `Auto-estimated ~${estimatedRailKm} km (editable)`;
+    }
+
+    document.getElementById("from").addEventListener("input", e => {
+      updateStationSuggestions(e.target.value);
+      autoCalculateDistance();
+    });
+    document.getElementById("to").addEventListener("input", e => {
+      updateStationSuggestions(e.target.value);
+      autoCalculateDistance();
+    });
+    document.getElementById("train").addEventListener("input", e => {
+      updateTrainSuggestions(e.target.value);
+    });
+
+    // 2. Initialize Map centered on India
+    const map = L.map("map").setView([22.5, 79.0], 5);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap"
+    }).addTo(map);
+    const routeLayer = L.layerGroup().addTo(map);
+
+    // Draw all logged routes on the map
+    function renderMap() {
+      routeLayer.clearLayers();
+      const plottedCoords = [];
+
+      trips.forEach(trip => {
+        const fromSt = findStation(trip.from);
+        const toSt = findStation(trip.to);
+
+        if (fromSt && toSt && fromSt.coords && toSt.coords) {
+          const p1 = [fromSt.coords[1], fromSt.coords[0]]; // [lat, lng]
+          const p2 = [toSt.coords[1], toSt.coords[0]];
+
+          L.polyline([p1, p2], { color: "#1d4ed8", weight: 3, opacity: 0.75 })
+            .bindPopup(`<strong>${trip.from} → ${trip.to}</strong><br>${trip.km} km${trip.train ? "<br>" + trip.train : ""}`)
+            .addTo(routeLayer);
+
+          L.circleMarker(p1, { radius: 5, color: "#0f172a", fillColor: "#ffffff", fillOpacity: 1 })
+            .bindPopup(trip.from)
+            .addTo(routeLayer);
+
+          L.circleMarker(p2, { radius: 5, color: "#0f172a", fillColor: "#ffffff", fillOpacity: 1 })
+            .bindPopup(trip.to)
+            .addTo(routeLayer);
+
+          plottedCoords.push(p1, p2);
+        }
+      });
+
+      if (plottedCoords.length > 0) {
+        map.fitBounds(plottedCoords, { padding: [30, 30] });
+      }
+    }
+
+    // 3. Save trips to browser storage and redraw everything
     function saveAndRender() {
       localStorage.setItem("railway_trips", JSON.stringify(trips));
       renderDashboard();
+      renderMap();
     }
 
-    // 3. Calculate totals, hotspots, monthly chart, and history table
+    // 4. Calculate totals, hotspots, monthly chart, and history table
     function renderDashboard() {
       const now = new Date();
       const currentYear = now.getFullYear();
-      const currentMonth = now.getMonth(); // 0 = Jan, 11 = Dec
+      const currentMonth = now.getMonth();
 
       let totalKm = 0;
       let monthKm = 0;
@@ -282,13 +451,12 @@
         destinationCounts[dest] = (destinationCounts[dest] || 0) + 1;
       });
 
-      // Update Stat Cards
       document.getElementById("totalKm").textContent = `${totalKm.toLocaleString()} km`;
       document.getElementById("monthKm").textContent = `${monthKm.toLocaleString()} km`;
       document.getElementById("yearKm").textContent = `${yearKm.toLocaleString()} km`;
       document.getElementById("totalTrips").textContent = trips.length;
 
-      // Update Hotspots (Top 5 destinations)
+      // Hotspots
       const hotspotsEl = document.getElementById("hotspotsList");
       const sortedDestinations = Object.entries(destinationCounts)
         .sort((a, b) => b[1] - a[1])
@@ -306,7 +474,7 @@
           `).join("");
       }
 
-      // Update Monthly Bar Chart
+      // Monthly Bar Chart
       const chartEl = document.getElementById("monthlyChart");
       const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
       const maxMonthKm = Math.max(...monthlyTotals);
@@ -332,7 +500,7 @@
           }).join("");
       }
 
-      // Update History Table (newest first)
+      // History Table
       const tbody = document.getElementById("tripTableBody");
       if (trips.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" class="empty">No trips recorded yet.</td></tr>`;
@@ -350,9 +518,9 @@
       }
     }
 
-    // 4. Handle Form Submission
+    // 5. Handle Form Submission
     document.getElementById("tripForm").addEventListener("submit", function (e) {
-      e.preventDefault(); // Stop page from refreshing
+      e.preventDefault();
 
       const newTrip = {
         id: Date.now(),
@@ -366,36 +534,40 @@
       trips.push(newTrip);
       saveAndRender();
       this.reset();
+      document.getElementById("kmHint").textContent = "Auto-estimated from station coordinates (you can edit it)";
     });
 
-    // 5. Delete a single trip
+    // 6. Delete a single trip
     function deleteTrip(id) {
       trips = trips.filter(t => t.id !== id);
       saveAndRender();
     }
 
-    // 6. Load Sample Trips (uses current year/month so all cards populate)
+    // 7. Load Sample Trips
     document.getElementById("loadSampleBtn").addEventListener("click", function () {
       const y = new Date().getFullYear();
       const m = String(new Date().getMonth() + 1).padStart(2, "0");
       trips = [
-        { id: 1, date: `${y}-${m}-02`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "22436 Vande Bharat" },
-        { id: 2, date: `${y}-${m}-04`, from: "Varanasi Jn (BSB)", to: "New Delhi (NDLS)", km: 759, train: "12559 Shiv Ganga Exp" },
-        { id: 3, date: `${y}-02-14`, from: "New Delhi (NDLS)", to: "Agra Cantt (AGC)", km: 195, train: "12050 Gatimaan Exp" },
-        { id: 4, date: `${y}-05-19`, from: "Varanasi Jn (BSB)", to: "Howrah Jn (HWH)", km: 678, train: "12334 Vibhuti Exp" },
-        { id: 5, date: `${y}-08-10`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12562 Swatantrata Senani" }
+        { id: 1, date: `${y}-${m}-02`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "22436 New Delhi - Varanasi Vande Bharat" },
+        { id: 2, date: `${y}-${m}-04`, from: "Varanasi Jn (BSB)", to: "New Delhi (NDLS)", km: 759, train: "12559 Shiv Ganga Express" },
+        { id: 3, date: `${y}-02-14`, from: "New Delhi (NDLS)", to: "Agra Cantt (AGC)", km: 195, train: "12050 Gatimaan Express" },
+        { id: 4, date: `${y}-05-19`, from: "Varanasi Jn (BSB)", to: "Howrah Jn (HWH)", km: 678, train: "12334 Vibhuti Express" },
+        { id: 5, date: `${y}-08-10`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12562 Swatantrata Senani Express" }
       ];
       saveAndRender();
     });
 
-    // 7. Clear All
+    // 8. Clear All
     document.getElementById("clearAllBtn").addEventListener("click", function () {
       trips = [];
       saveAndRender();
     });
 
-    // Run once when the page loads
+    // Start everything
     renderDashboard();
+    renderMap();
+    loadStations();
+    loadTrains();
   </script>
 </body>
 </html>
