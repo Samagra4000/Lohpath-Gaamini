@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1d4ed8" />
   <title>My Railway Logbook</title>
 
   <!-- Leaflet Map Library -->
@@ -11,6 +14,9 @@
 
   <!-- PDF.js Library (Reads Ticket PDFs locally in your browser) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- Chart.js Library (For Railway Zone Pie Chart) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <!-- =========================================
        PART 1: STYLING (CSS) — How it looks
@@ -21,37 +27,43 @@
       font-family: system-ui, -apple-system, sans-serif;
       background: #f4f6f9;
       color: #1e293b;
-      padding: 24px;
-      max-width: 960px;
+      padding: 20px;
+      max-width: 980px;
       margin: 0 auto;
     }
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
       flex-wrap: wrap;
       gap: 12px;
     }
-    h1 { font-size: 1.6rem; color: #0f172a; }
+    h1 { font-size: 1.55rem; color: #0f172a; }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
     .btn {
-      padding: 10px 16px;
+      padding: 9px 14px;
       border: none;
       border-radius: 8px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
     }
     .btn-primary { background: #1d4ed8; color: white; }
     .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-outline { background: white; color: #1e293b; border: 1px solid #cbd5e1; }
     .btn-danger { background: #fee2e2; color: #b91c1c; padding: 4px 10px; font-size: 0.78rem; }
 
     /* Summary Cards */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
     }
     .card {
       background: white;
@@ -59,17 +71,17 @@
       border-radius: 12px;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
-    .stat-label { font-size: 0.85rem; color: #64748b; margin-bottom: 6px; }
-    .stat-value { font-size: 1.6rem; font-weight: 700; color: #0f172a; }
+    .stat-label { font-size: 0.83rem; color: #64748b; margin-bottom: 6px; }
+    .stat-value { font-size: 1.55rem; font-weight: 700; color: #0f172a; }
 
     /* Layout for Form & Insights */
     .two-col {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 20px;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
-    h2 { font-size: 1.1rem; margin-bottom: 14px; color: #0f172a; }
+    h2 { font-size: 1.08rem; margin-bottom: 14px; color: #0f172a; }
 
     /* PDF Upload Box */
     .pdf-box {
@@ -89,15 +101,16 @@
 
     /* Form */
     form { display: grid; gap: 12px; }
-    label { font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 4px; }
-    input {
+    label { font-size: 0.84rem; font-weight: 600; display: block; margin-bottom: 4px; }
+    input, select {
       width: 100%;
       padding: 9px 12px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
+      background: white;
     }
-    .hint { font-size: 0.78rem; color: #64748b; margin-top: 4px; }
+    .hint { font-size: 0.77rem; color: #64748b; margin-top: 4px; }
 
     /* Hotspots & Monthly Bars */
     .list-item {
@@ -105,12 +118,19 @@
       justify-content: space-between;
       padding: 8px 0;
       border-bottom: 1px solid #f1f5f9;
-      font-size: 0.95rem;
+      font-size: 0.93rem;
     }
     .bar-row { margin-bottom: 10px; }
-    .bar-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; }
     .bar-track { background: #e2e8f0; height: 10px; border-radius: 6px; overflow: hidden; }
     .bar-fill { background: #1d4ed8; height: 100%; border-radius: 6px; }
+
+    /* Pie Chart */
+    .chart-wrap {
+      position: relative;
+      max-width: 300px;
+      margin: 8px auto 0;
+    }
 
     /* Map Legend & Markers */
     .map-legend {
@@ -167,15 +187,23 @@
       gap: 8px;
       margin-bottom: 10px;
     }
-    .group-title { font-size: 0.98rem; font-weight: 700; color: #0f172a; }
+    .group-title { font-size: 0.97rem; font-weight: 700; color: #0f172a; }
     .group-meta { font-size: 0.82rem; color: #64748b; margin-top: 2px; }
     .group-badge {
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       font-weight: 700;
       padding: 3px 9px;
       border-radius: 999px;
       background: #f1f5f9;
       color: #334155;
+    }
+    .zone-pill {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #dbeafe;
+      color: #1e40af;
     }
     .leg-row {
       display: flex;
@@ -189,7 +217,7 @@
       margin-top: 6px;
       font-size: 0.88rem;
     }
-    .leg-info { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .leg-info { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .leg-date { color: #64748b; font-weight: 600; min-width: 84px; }
     .leg-train { color: #475569; font-size: 0.83rem; }
     .empty { color: #94a3b8; font-size: 0.9rem; padding: 12px 0; }
@@ -202,8 +230,11 @@
        ========================================= -->
   <header>
     <h1>Railway Travel Logbook</h1>
-    <div>
-      <button class="btn btn-secondary" id="loadSampleBtn">Load Sample Trips</button>
+    <div class="header-actions">
+      <button class="btn btn-outline" id="exportBtn">Export Backup</button>
+      <button class="btn btn-outline" id="importBtn">Import Backup</button>
+      <input type="file" id="importFile" accept=".json" style="display:none;" />
+      <button class="btn btn-secondary" id="loadSampleBtn">Load Sample</button>
       <button class="btn btn-secondary" id="clearAllBtn">Clear All</button>
     </div>
   </header>
@@ -228,7 +259,7 @@
     </div>
   </section>
 
-  <!-- Add Journey Form + Hotspots -->
+  <!-- Add Journey Form + Insights -->
   <section class="two-col">
     <div class="card">
       <h2>Log a New Journey</h2>
@@ -258,6 +289,30 @@
           <input type="text" id="train" list="trainsList" placeholder="Search train number or name..." />
         </div>
         <div>
+          <label for="zone">Railway Zone (Auto-detected from station)</label>
+          <select id="zone">
+            <option value="">Auto-detect / Select Zone</option>
+            <option value="NR">NR — Northern Railway</option>
+            <option value="NCR">NCR — North Central Railway</option>
+            <option value="NER">NER — North Eastern Railway</option>
+            <option value="NWR">NWR — North Western Railway</option>
+            <option value="NFR">NFR — Northeast Frontier Railway</option>
+            <option value="ER">ER — Eastern Railway</option>
+            <option value="ECR">ECR — East Central Railway</option>
+            <option value="ECoR">ECoR — East Coast Railway</option>
+            <option value="WR">WR — Western Railway</option>
+            <option value="WCR">WCR — West Central Railway</option>
+            <option value="CR">CR — Central Railway</option>
+            <option value="SR">SR — Southern Railway</option>
+            <option value="SCR">SCR — South Central Railway</option>
+            <option value="SWR">SWR — South Western Railway</option>
+            <option value="SER">SER — South Eastern Railway</option>
+            <option value="SECR">SECR — South East Central Railway</option>
+            <option value="KR">KR — Konkan Railway</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div>
           <label for="km">Distance (km)</label>
           <input type="number" id="km" min="1" placeholder="Auto-calculates from rail route" required />
           <div class="hint" id="kmHint">Calculates along actual railway route when stations are picked</div>
@@ -273,13 +328,19 @@
       <h2>Hotspot Destinations</h2>
       <div id="hotspotsList" class="empty">No journeys logged yet.</div>
 
-      <h2 style="margin-top: 24px;">Monthly Distance (This Year)</h2>
+      <h2 style="margin-top: 22px;">Monthly Distance (This Year)</h2>
       <div id="monthlyChart" class="empty">No journeys logged this year.</div>
+
+      <h2 style="margin-top: 22px;">Distance by Railway Zone</h2>
+      <div id="zoneChartEmpty" class="empty">Log a journey to see your zone split.</div>
+      <div class="chart-wrap">
+        <canvas id="zonePieChart"></canvas>
+      </div>
     </div>
   </section>
 
   <!-- Interactive Map -->
-  <section class="card" style="margin-bottom: 24px;">
+  <section class="card" style="margin-bottom: 22px;">
     <h2>My Railway Map</h2>
     <div id="map" style="height: 440px; border-radius: 8px;"></div>
     <div id="mapLegend" class="map-legend"></div>
@@ -300,17 +361,18 @@
     // Configure PDF.js worker
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-    // High-contrast colors for distinguishing routes on Satellite imagery
     const ROUTE_COLORS = [
-      "#f97316", // Orange
-      "#38bdf8", // Sky Blue
-      "#facc15", // Yellow
-      "#f472b6", // Pink
-      "#4ade80", // Green
-      "#c084fc", // Purple
-      "#fb7185", // Rose
-      "#2dd4bf"  // Teal
+      "#f97316", "#38bdf8", "#facc15", "#f472b6",
+      "#4ade80", "#c084fc", "#fb7185", "#2dd4bf"
     ];
+
+    const ZONE_COLORS = [
+      "#1d4ed8", "#f97316", "#10b981", "#8b5cf6", "#eab308",
+      "#ec4899", "#06b6d4", "#ef4444", "#84cc16", "#6366f1",
+      "#14b8a6", "#f43f5e", "#a855f7", "#0ea5e9", "#d97706"
+    ];
+
+    let zoneChartInstance = null;
 
     // 1. Load saved trips from browser storage
     let trips = JSON.parse(localStorage.getItem("railway_trips")) || [];
@@ -345,13 +407,14 @@
           .filter(f => f.properties && f.properties.name && f.properties.code)
           .map(f => ({
             label: `${f.properties.name} (${f.properties.code})`,
-            zone: f.properties.zone || "Unknown",
+            zone: f.properties.zone || "Other",
             coords: f.geometry ? f.geometry.coordinates : null
           }));
 
         allStations = [...modernStations, ...loaded];
         fromInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. NDLS)`;
         toInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. BSB)`;
+        renderDashboard();
         renderMap();
       } catch (error) {
         fromInput.placeholder = "Search stations (offline mode)";
@@ -406,17 +469,14 @@
           }
         });
 
-        // Merge without duplicating starter numbers
         const existingNums = new Set(loadedTrains.map(t => t.number));
         const uniqueStarters = allTrains.filter(t => !existingNums.has(t.number));
         allTrains = [...uniqueStarters, ...loadedTrains];
 
         trainInput.placeholder = `Search ${allTrains.length.toLocaleString()} trains (track geometry ready)`;
         routeCache.clear();
-        renderMap(); // Upgrade lines on map to real railway tracks
-      } catch (error) {
-        // Keep starter list if offline
-      }
+        renderMap();
+      } catch (error) {}
     }
 
     // =========================================
@@ -433,7 +493,6 @@
       return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
     }
 
-    // Slice a train's LineString between the closest vertices to From and To
     function sliceTrack(lineCoords, fromCoord, toCoord, maxToleranceDeg = 0.25) {
       let bestI = -1, bestDistFrom = Infinity;
       let bestJ = -1, bestDistTo = Infinity;
@@ -441,31 +500,18 @@
       for (let i = 0; i < lineCoords.length; i++) {
         const [lon, lat] = lineCoords[i];
         const dFrom = Math.abs(lon - fromCoord[0]) + Math.abs(lat - fromCoord[1]);
-        if (dFrom < bestDistFrom) {
-          bestDistFrom = dFrom;
-          bestI = i;
-        }
+        if (dFrom < bestDistFrom) { bestDistFrom = dFrom; bestI = i; }
         const dTo = Math.abs(lon - toCoord[0]) + Math.abs(lat - toCoord[1]);
-        if (dTo < bestDistTo) {
-          bestDistTo = dTo;
-          bestJ = i;
-        }
+        if (dTo < bestDistTo) { bestDistTo = dTo; bestJ = i; }
       }
 
-      if (bestDistFrom > maxToleranceDeg || bestDistTo > maxToleranceDeg || bestI === bestJ) {
-        return null;
-      }
+      if (bestDistFrom > maxToleranceDeg || bestDistTo > maxToleranceDeg || bestI === bestJ) return null;
 
-      let segment;
-      if (bestI < bestJ) {
-        segment = lineCoords.slice(bestI, bestJ + 1);
-      } else {
-        segment = lineCoords.slice(bestJ, bestI + 1).reverse();
-      }
+      const segment = bestI < bestJ
+        ? lineCoords.slice(bestI, bestJ + 1)
+        : lineCoords.slice(bestJ, bestI + 1).reverse();
 
-      // Snap start and end smoothly to the exact stations
-      const fullPath = [fromCoord, ...segment.slice(1, -1), toCoord];
-      return fullPath;
+      return [fromCoord, ...segment.slice(1, -1), toCoord];
     }
 
     function pathLengthKm(coords) {
@@ -476,7 +522,6 @@
       return total;
     }
 
-    // Find best actual railway track between two stations
     function findRailRoute(fromCoord, toCoord, trainText) {
       const trainNumMatch = (trainText || "").match(/\b(\d{5})\b/);
       const trainNum = trainNumMatch ? trainNumMatch[1] : "";
@@ -484,7 +529,6 @@
 
       if (routeCache.has(cacheKey)) return routeCache.get(cacheKey);
 
-      // 1. Try the exact train number entered by the user
       if (trainNum && trainByNumber.has(trainNum)) {
         const sliced = sliceTrack(trainByNumber.get(trainNum), fromCoord, toCoord, 0.35);
         if (sliced) {
@@ -494,7 +538,6 @@
         }
       }
 
-      // 2. Otherwise search all loaded trains for one connecting both stations (pick shortest real track)
       let bestSegment = null;
       let bestLen = Infinity;
       const straightDist = haversineKm(fromCoord[0], fromCoord[1], toCoord[0], toCoord[1]);
@@ -503,7 +546,6 @@
         const sliced = sliceTrack(lineCoords, fromCoord, toCoord, 0.18);
         if (sliced) {
           const len = pathLengthKm(sliced);
-          // Reject wildly detouring trains (> 1.8x straight line)
           if (len < bestLen && len < straightDist * 1.8) {
             bestLen = len;
             bestSegment = sliced;
@@ -517,7 +559,6 @@
         return result;
       }
 
-      // 3. Fallback: direct estimate
       const fallback = {
         coords: [fromCoord, toCoord],
         isRailTrack: false,
@@ -536,16 +577,21 @@
       return codeMatch ? codeMatch[1].toUpperCase() : label.trim().toLowerCase();
     }
 
+    function resolveZone(trip) {
+      if (trip.zone && trip.zone !== "Unknown") return trip.zone;
+      const toSt = findStation(trip.to);
+      if (toSt && toSt.zone && toSt.zone !== "Unknown") return toSt.zone;
+      const fromSt = findStation(trip.from);
+      if (fromSt && fromSt.zone && fromSt.zone !== "Unknown") return fromSt.zone;
+      return "Other";
+    }
+
     function getGroupedJourneys() {
-      // Strictly chronological: oldest date first
       const sorted = [...trips].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
       const groups = [];
 
       sorted.forEach(trip => {
-        if (groups.length === 0) {
-          groups.push([trip]);
-          return;
-        }
+        if (groups.length === 0) { groups.push([trip]); return; }
 
         const currentGroup = groups[groups.length - 1];
         const prevTrip = currentGroup[currentGroup.length - 1];
@@ -553,10 +599,8 @@
         const d1 = new Date(prevTrip.date + "T00:00:00");
         const d2 = new Date(trip.date + "T00:00:00");
         const daysDiff = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
-
         const isConnectedStation = getStationKey(prevTrip.to) === getStationKey(trip.from);
 
-        // Group if consecutive/same day (<= 1 day) OR connected station within 3 days
         if (daysDiff <= 1 || (daysDiff <= 3 && isConnectedStation)) {
           currentGroup.push(trip);
         } else {
@@ -568,7 +612,6 @@
         const color = ROUTE_COLORS[index % ROUTE_COLORS.length];
         const totalKm = legs.reduce((sum, l) => sum + (Number(l.km) || 0), 0);
 
-        // Build readable movement chain: A → B → C (or A → B ⇢ C → D if transfer gap)
         let chain = legs[0].from;
         for (let i = 0; i < legs.length; i++) {
           if (i > 0 && getStationKey(legs[i - 1].to) !== getStationKey(legs[i].from)) {
@@ -581,14 +624,7 @@
         const endDate = legs[legs.length - 1].date;
         const dateRange = startDate === endDate ? startDate : `${startDate} to ${endDate}`;
 
-        return {
-          groupNumber: index + 1,
-          color,
-          legs,
-          totalKm,
-          chain,
-          dateRange
-        };
+        return { groupNumber: index + 1, color, legs, totalKm, chain, dateRange };
       });
     }
 
@@ -609,7 +645,6 @@
 
         const filled = [];
 
-        // A. Date
         const monthMap = {
           jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
           jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
@@ -618,17 +653,13 @@
         const dateNumMatch = rawText.match(/\b(\d{2})[\/\-](\d{2})[\/\-](\d{4})\b/);
 
         if (dateWordMatch && monthMap[dateWordMatch[2].toLowerCase()]) {
-          const dd = dateWordMatch[1].padStart(2, "0");
-          const mm = monthMap[dateWordMatch[2].toLowerCase()];
-          const yyyy = dateWordMatch[3];
-          document.getElementById("date").value = `${yyyy}-${mm}-${dd}`;
+          document.getElementById("date").value = `${dateWordMatch[3]}-${monthMap[dateWordMatch[2].toLowerCase()]}-${dateWordMatch[1].padStart(2, "0")}`;
           filled.push("Date");
         } else if (dateNumMatch) {
           document.getElementById("date").value = `${dateNumMatch[3]}-${dateNumMatch[2]}-${dateNumMatch[1]}`;
           filled.push("Date");
         }
 
-        // B. Stations
         const stationRegex = /([A-Z][A-Z\s\.]{1,28})\s*\(([A-Z]{2,5})\)/g;
         const foundStations = [];
         let match;
@@ -637,9 +668,7 @@
           const code = match[2].trim();
           if (["IRCTC", "ERS", "CNF", "RAC", "WL", "GN", "TQ", "PQWL", "RLWL"].includes(code)) continue;
           const label = `${name} (${code})`;
-          if (!foundStations.some(s => s.endsWith(`(${code})`))) {
-            foundStations.push(label);
-          }
+          if (!foundStations.some(s => s.endsWith(`(${code})`))) foundStations.push(label);
         }
 
         if (foundStations.length >= 2) {
@@ -647,10 +676,10 @@
           const toMatch = findStation(foundStations[1]);
           document.getElementById("from").value = fromMatch ? fromMatch.label : foundStations[0];
           document.getElementById("to").value = toMatch ? toMatch.label : foundStations[1];
+          autoDetectZone();
           filled.push("Stations");
         }
 
-        // C. Train
         const trainMatch = rawText.match(/\b(\d{5})\s*[\/\-]\s*([A-Z0-9\s\-]{3,35})/);
         if (trainMatch) {
           const cleanName = trainMatch[2].replace(/\s+(Quota|Class|Distance|Booking|Date).*/i, "").trim();
@@ -658,7 +687,6 @@
           filled.push("Train");
         }
 
-        // D. Distance
         const distMatch = rawText.match(/(?:Distance\s*[:\-]?\s*)?(\d{2,4})\s*KM\b/i);
         if (distMatch) {
           document.getElementById("km").value = Number(distMatch[1]);
@@ -668,11 +696,9 @@
           autoCalculateDistance();
         }
 
-        if (filled.length > 0) {
-          statusEl.textContent = `Auto-filled: ${filled.join(", ")}. Review below and click + Add Journey.`;
-        } else {
-          statusEl.textContent = "Could not detect ticket details — this PDF may be an image/scan.";
-        }
+        statusEl.textContent = filled.length > 0
+          ? `Auto-filled: ${filled.join(", ")}. Review below and click + Add Journey.`
+          : "Could not detect ticket details — this PDF may be an image/scan.";
       } catch (err) {
         statusEl.textContent = "Error reading PDF. Please make sure it is an unlocked ticket PDF.";
       }
@@ -683,11 +709,7 @@
       const datalist = document.getElementById("stationsList");
       const query = typedText.trim().toLowerCase();
       if (query.length < 2) { datalist.innerHTML = ""; return; }
-
-      const matches = allStations
-        .filter(station => station.label.toLowerCase().includes(query))
-        .slice(0, 15);
-
+      const matches = allStations.filter(s => s.label.toLowerCase().includes(query)).slice(0, 15);
       datalist.innerHTML = matches.map(s => `<option value="${s.label}"></option>`).join("");
     }
 
@@ -695,11 +717,7 @@
       const datalist = document.getElementById("trainsList");
       const query = typedText.trim().toLowerCase();
       if (query.length < 2) { datalist.innerHTML = ""; return; }
-
-      const matches = allTrains
-        .filter(train => train.label.toLowerCase().includes(query))
-        .slice(0, 15);
-
+      const matches = allTrains.filter(t => t.label.toLowerCase().includes(query)).slice(0, 15);
       datalist.innerHTML = matches.map(t => `<option value="${t.label}"></option>`).join("");
     }
 
@@ -715,6 +733,18 @@
         return allStations.find(s => s.label.toLowerCase().endsWith(codeTag));
       }
       return null;
+    }
+
+    function autoDetectZone() {
+      const toSt = findStation(document.getElementById("to").value);
+      const fromSt = findStation(document.getElementById("from").value);
+      const detected = (toSt && toSt.zone && toSt.zone !== "Other") ? toSt.zone
+        : (fromSt && fromSt.zone && fromSt.zone !== "Other") ? fromSt.zone : "";
+
+      const zoneSelect = document.getElementById("zone");
+      if (detected && [...zoneSelect.options].some(o => o.value === detected)) {
+        zoneSelect.value = detected;
+      }
     }
 
     function autoCalculateDistance() {
@@ -733,10 +763,12 @@
 
     document.getElementById("from").addEventListener("input", e => {
       updateStationSuggestions(e.target.value);
+      autoDetectZone();
       autoCalculateDistance();
     });
     document.getElementById("to").addEventListener("input", e => {
       updateStationSuggestions(e.target.value);
+      autoDetectZone();
       autoCalculateDistance();
     });
     document.getElementById("train").addEventListener("input", e => {
@@ -771,11 +803,9 @@
 
     const routeLayer = L.layerGroup().addTo(map);
 
-    // Create a rotated directional arrow icon at a point along the track
     function addDirectionArrow(p1, p2, color, popupHtml) {
       const midLat = (p1[0] + p2[0]) / 2;
       const midLon = (p1[1] + p2[1]) / 2;
-
       const dx = (p2[1] - p1[1]) * Math.cos(midLat * Math.PI / 180);
       const dy = -(p2[0] - p1[0]);
       const angle = Math.atan2(dy, dx) * (180 / Math.PI);
@@ -791,9 +821,7 @@
         </div>`
       });
 
-      L.marker([midLat, midLon], { icon: arrowIcon })
-        .bindPopup(popupHtml)
-        .addTo(routeLayer);
+      L.marker([midLat, midLon], { icon: arrowIcon }).bindPopup(popupHtml).addTo(routeLayer);
     }
 
     function renderMap() {
@@ -802,10 +830,7 @@
       const plottedCoords = [];
       const legendEl = document.getElementById("mapLegend");
 
-      if (groups.length === 0) {
-        legendEl.innerHTML = "";
-        return;
-      }
+      if (groups.length === 0) { legendEl.innerHTML = ""; return; }
 
       const legendItems = [];
 
@@ -823,24 +848,23 @@
         group.legs.forEach((trip, legIdx) => {
           const fromSt = findStation(trip.from);
           const toSt = findStation(trip.to);
-
           if (!fromSt || !toSt || !fromSt.coords || !toSt.coords) return;
 
           const route = findRailRoute(fromSt.coords, toSt.coords, trip.train);
-          const latLngs = route.coords.map(c => [c[1], c[0]]); // Convert [lon, lat] -> [lat, lng]
+          const latLngs = route.coords.map(c => [c[1], c[0]]);
+          const zone = resolveZone(trip);
 
           const legLabel = group.legs.length > 1
             ? `Trip ${group.groupNumber} • Leg ${legIdx + 1} of ${group.legs.length}`
             : `Trip ${group.groupNumber}`;
 
           const popupHtml = `
-            <strong>${legLabel}</strong><br>
+            <strong>${legLabel} (${zone})</strong><br>
             ${trip.date}<br>
             <strong>${trip.from} → ${trip.to}</strong><br>
             ${Number(trip.km).toLocaleString()} km${trip.train ? "<br>" + trip.train : ""}
           `;
 
-          // Draw railway route polyline
           L.polyline(latLngs, {
             color: color,
             weight: 4,
@@ -848,7 +872,6 @@
             dashArray: route.isRailTrack ? null : "7, 7"
           }).bindPopup(popupHtml).addTo(routeLayer);
 
-          // Add directional arrow(s) along the route
           const midIdx = Math.floor((latLngs.length - 1) / 2);
           addDirectionArrow(latLngs[midIdx], latLngs[midIdx + 1], color, popupHtml);
 
@@ -859,7 +882,6 @@
             addDirectionArrow(latLngs[q3], latLngs[q3 + 1], color, popupHtml);
           }
 
-          // Numbered station badges for multi-leg journeys; clean start/end dots for single trips
           const startPoint = latLngs[0];
           const endPoint = latLngs[latLngs.length - 1];
 
@@ -887,12 +909,9 @@
               .addTo(routeLayer);
           } else {
             L.circleMarker(startPoint, { radius: 5, color: "#ffffff", weight: 2, fillColor: color, fillOpacity: 1 })
-              .bindPopup(`<strong>Start:</strong> ${trip.from}`)
-              .addTo(routeLayer);
-
+              .bindPopup(`<strong>Start:</strong> ${trip.from}`).addTo(routeLayer);
             L.circleMarker(endPoint, { radius: 6, color: "#0f172a", weight: 2, fillColor: color, fillOpacity: 1 })
-              .bindPopup(`<strong>Destination:</strong> ${trip.to}`)
-              .addTo(routeLayer);
+              .bindPopup(`<strong>Destination:</strong> ${trip.to}`).addTo(routeLayer);
           }
 
           latLngs.forEach(pt => plottedCoords.push(pt));
@@ -900,10 +919,54 @@
       });
 
       legendEl.innerHTML = legendItems.join("");
+      if (plottedCoords.length > 0) map.fitBounds(plottedCoords, { padding: [30, 30] });
+    }
 
-      if (plottedCoords.length > 0) {
-        map.fitBounds(plottedCoords, { padding: [30, 30] });
+    // =========================================
+    // ZONE PIE CHART (CHART.JS)
+    // =========================================
+    function renderZonePieChart(zoneTotals) {
+      const emptyEl = document.getElementById("zoneChartEmpty");
+      const canvas = document.getElementById("zonePieChart");
+      const entries = Object.entries(zoneTotals).sort((a, b) => b[1] - a[1]);
+
+      if (zoneChartInstance) {
+        zoneChartInstance.destroy();
+        zoneChartInstance = null;
       }
+
+      if (entries.length === 0) {
+        emptyEl.style.display = "block";
+        canvas.style.display = "none";
+        return;
+      }
+
+      emptyEl.style.display = "none";
+      canvas.style.display = "block";
+
+      zoneChartInstance = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+          labels: entries.map(([zone]) => zone),
+          datasets: [{
+            data: entries.map(([, km]) => km),
+            backgroundColor: entries.map((_, i) => ZONE_COLORS[i % ZONE_COLORS.length]),
+            borderWidth: 2,
+            borderColor: "#ffffff"
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, padding: 12 } },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` ${ctx.label}: ${Number(ctx.raw).toLocaleString()} km`
+              }
+            }
+          }
+        }
+      });
     }
 
     // 3. Save trips to browser storage and redraw everything
@@ -913,7 +976,7 @@
       renderMap();
     }
 
-    // 4. Calculate totals, hotspots, monthly chart, and chronological grouped log
+    // 4. Dashboard + Zone Chart + Chronological Log
     function renderDashboard() {
       const now = new Date();
       const currentYear = now.getFullYear();
@@ -924,23 +987,24 @@
       let yearKm = 0;
       const destinationCounts = {};
       const monthlyTotals = Array(12).fill(0);
+      const zoneTotals = {};
 
       trips.forEach(trip => {
         const km = Number(trip.km) || 0;
         const d = new Date(trip.date + "T00:00:00");
 
         totalKm += km;
-
         if (d.getFullYear() === currentYear) {
           yearKm += km;
           monthlyTotals[d.getMonth()] += km;
-          if (d.getMonth() === currentMonth) {
-            monthKm += km;
-          }
+          if (d.getMonth() === currentMonth) monthKm += km;
         }
 
         const dest = trip.to.trim();
         destinationCounts[dest] = (destinationCounts[dest] || 0) + 1;
+
+        const zone = resolveZone(trip);
+        zoneTotals[zone] = (zoneTotals[zone] || 0) + km;
       });
 
       document.getElementById("totalKm").textContent = `${totalKm.toLocaleString()} km`;
@@ -951,31 +1015,25 @@
       // Hotspots
       const hotspotsEl = document.getElementById("hotspotsList");
       const sortedDestinations = Object.entries(destinationCounts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5);
+        .sort((a, b) => b[1] - a[1]).slice(0, 5);
 
-      if (sortedDestinations.length === 0) {
-        hotspotsEl.innerHTML = `<div class="empty">No journeys logged yet.</div>`;
-      } else {
-        hotspotsEl.innerHTML = sortedDestinations
-          .map(([station, count]) => `
+      hotspotsEl.innerHTML = sortedDestinations.length === 0
+        ? `<div class="empty">No journeys logged yet.</div>`
+        : sortedDestinations.map(([station, count]) => `
             <div class="list-item">
               <span>${station}</span>
               <strong>${count} ${count === 1 ? "visit" : "visits"}</strong>
             </div>
           `).join("");
-      }
 
       // Monthly Bar Chart
       const chartEl = document.getElementById("monthlyChart");
       const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
       const maxMonthKm = Math.max(...monthlyTotals);
 
-      if (maxMonthKm === 0) {
-        chartEl.innerHTML = `<div class="empty">No journeys logged this year.</div>`;
-      } else {
-        chartEl.innerHTML = monthlyTotals
-          .map((km, idx) => {
+      chartEl.innerHTML = maxMonthKm === 0
+        ? `<div class="empty">No journeys logged this year.</div>`
+        : monthlyTotals.map((km, idx) => {
             if (km === 0) return "";
             const percent = Math.round((km / maxMonthKm) * 100);
             return `
@@ -990,7 +1048,9 @@
               </div>
             `;
           }).join("");
-      }
+
+      // Zone Pie Chart
+      renderZonePieChart(zoneTotals);
 
       // Chronological Grouped Log
       const logContainer = document.getElementById("tripLogContainer");
@@ -1023,6 +1083,7 @@
                   <div class="leg-info">
                     <span class="leg-date">${leg.date}</span>
                     <span>${isMulti ? `<strong>Leg ${i + 1}:</strong> ` : ""}<strong>${leg.from}</strong> → <strong>${leg.to}</strong></span>
+                    <span class="zone-pill">${resolveZone(leg)}</span>
                     <span class="leg-train">${leg.train || "—"}</span>
                     <strong>${Number(leg.km).toLocaleString()} km</strong>
                   </div>
@@ -1039,13 +1100,18 @@
     document.getElementById("tripForm").addEventListener("submit", function (e) {
       e.preventDefault();
 
+      const fromVal = document.getElementById("from").value;
+      const toVal = document.getElementById("to").value;
+      const manualZone = document.getElementById("zone").value;
+
       const newTrip = {
         id: Date.now(),
         date: document.getElementById("date").value,
-        from: document.getElementById("from").value,
-        to: document.getElementById("to").value,
+        from: fromVal,
+        to: toVal,
         km: Number(document.getElementById("km").value),
-        train: document.getElementById("train").value
+        train: document.getElementById("train").value,
+        zone: manualZone || resolveZone({ from: fromVal, to: toVal })
       };
 
       trips.push(newTrip);
@@ -1062,23 +1128,66 @@
       saveAndRender();
     }
 
-    // 7. Load Sample Trips (Demonstrates chronological order + connected multi-leg grouping)
+    // 7. Backup Export & Import
+    document.getElementById("exportBtn").addEventListener("click", function () {
+      if (trips.length === 0) {
+        alert("No trips to export yet.");
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(trips, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `railway_logbook_${today}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importBtn").addEventListener("click", function () {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        try {
+          const imported = JSON.parse(event.target.result);
+          if (!Array.isArray(imported)) throw new Error("Invalid format");
+          if (confirm(`Restore ${imported.length} journeys from this backup? This will replace your current log.`)) {
+            trips = imported;
+            saveAndRender();
+          }
+        } catch (err) {
+          alert("Could not read backup file. Make sure it is a valid .json backup exported from this app.");
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file);
+    });
+
+    // 8. Load Sample Trips
     document.getElementById("loadSampleBtn").addEventListener("click", function () {
       const y = new Date().getFullYear();
       const m = String(new Date().getMonth() + 1).padStart(2, "0");
       trips = [
-        { id: 1, date: `${y}-02-14`, from: "New Delhi (NDLS)", to: "Agra Cantt (AGC)", km: 195, train: "12050 Gatimaan Express" },
-        { id: 2, date: `${y}-08-10`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12562 Swatantrata Senani Express" },
-        { id: 3, date: `${y}-${m}-04`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12560 Shiv Ganga Express" },
-        { id: 4, date: `${y}-${m}-05`, from: "Varanasi Jn (BSB)", to: "Howrah Jn (HWH)", km: 678, train: "12334 Vibhuti Express" }
+        { id: 1, date: `${y}-02-14`, from: "New Delhi (NDLS)", to: "Agra Cantt (AGC)", km: 195, train: "12050 Gatimaan Express", zone: "NCR" },
+        { id: 2, date: `${y}-08-10`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12562 Swatantrata Senani Express", zone: "NR" },
+        { id: 3, date: `${y}-${m}-04`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12560 Shiv Ganga Express", zone: "NR" },
+        { id: 4, date: `${y}-${m}-05`, from: "Varanasi Jn (BSB)", to: "Howrah Jn (HWH)", km: 678, train: "12334 Vibhuti Express", zone: "ER" }
       ];
       saveAndRender();
     });
 
-    // 8. Clear All
+    // 9. Clear All
     document.getElementById("clearAllBtn").addEventListener("click", function () {
-      trips = [];
-      saveAndRender();
+      if (trips.length === 0 || confirm("Clear all recorded journeys?")) {
+        trips = [];
+        saveAndRender();
+      }
     });
 
     // Start everything
