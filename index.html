@@ -178,7 +178,7 @@
   <!-- Interactive Map -->
   <section class="card" style="margin-bottom: 24px;">
     <h2>My Railway Map</h2>
-    <div id="map" style="height: 380px; border-radius: 8px;"></div>
+    <div id="map" style="height: 420px; border-radius: 8px;"></div>
   </section>
 
   <!-- Journey Ledger Table -->
@@ -245,7 +245,7 @@
         allStations = [...modernStations, ...loaded];
         fromInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. NDLS)`;
         toInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. BSB)`;
-        renderMap(); // Draw saved routes once coordinates are loaded
+        renderMap();
       } catch (error) {
         fromInput.placeholder = "Search stations (offline mode)";
         toInput.placeholder = "Search stations (offline mode)";
@@ -329,14 +329,14 @@
         .join("");
     }
 
-    // Find a station object by its label or code
+    // Find a station object by its label
     function findStation(text) {
       if (!text) return null;
       const clean = text.trim().toLowerCase();
       return allStations.find(s => s.label.toLowerCase() === clean);
     }
 
-    // Auto-calculate estimated rail distance using Haversine formula (x 1.18 rail factor)
+    // Auto-calculate estimated rail distance (Haversine x 1.18 rail factor)
     function autoCalculateDistance() {
       const fromSt = findStation(document.getElementById("from").value);
       const toSt = findStation(document.getElementById("to").value);
@@ -346,7 +346,7 @@
       const [lon1, lat1] = fromSt.coords;
       const [lon2, lat2] = toSt.coords;
 
-      const R = 6371; // Earth radius in km
+      const R = 6371;
       const dLat = (lat2 - lat1) * Math.PI / 180;
       const dLon = (lon2 - lon1) * Math.PI / 180;
       const a =
@@ -373,11 +373,29 @@
       updateTrainSuggestions(e.target.value);
     });
 
-    // 2. Initialize Map centered on India
-    const map = L.map("map").setView([22.5, 79.0], 5);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap"
+    // 2. Initialize Map with Satellite & Standard Switcher (Full India Borders via gl=IN)
+    const satelliteHybrid = L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&gl=IN", {
+      attribution: "© Google Maps"
+    });
+    const pureSatellite = L.tileLayer("https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}&gl=IN", {
+      attribution: "© Google Maps"
+    });
+    const standardMap = L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&gl=IN", {
+      attribution: "© Google Maps"
+    });
+
+    const map = L.map("map", {
+      center: [22.5, 79.0],
+      zoom: 5,
+      layers: [satelliteHybrid]
+    });
+
+    L.control.layers({
+      "Satellite (Hybrid)": satelliteHybrid,
+      "Pure Satellite": pureSatellite,
+      "Standard Map": standardMap
     }).addTo(map);
+
     const routeLayer = L.layerGroup().addTo(map);
 
     // Draw all logged routes on the map
@@ -390,18 +408,18 @@
         const toSt = findStation(trip.to);
 
         if (fromSt && toSt && fromSt.coords && toSt.coords) {
-          const p1 = [fromSt.coords[1], fromSt.coords[0]]; // [lat, lng]
+          const p1 = [fromSt.coords[1], fromSt.coords[0]];
           const p2 = [toSt.coords[1], toSt.coords[0]];
 
-          L.polyline([p1, p2], { color: "#1d4ed8", weight: 3, opacity: 0.75 })
+          L.polyline([p1, p2], { color: "#f97316", weight: 3.5, opacity: 0.9 })
             .bindPopup(`<strong>${trip.from} → ${trip.to}</strong><br>${trip.km} km${trip.train ? "<br>" + trip.train : ""}`)
             .addTo(routeLayer);
 
-          L.circleMarker(p1, { radius: 5, color: "#0f172a", fillColor: "#ffffff", fillOpacity: 1 })
+          L.circleMarker(p1, { radius: 5, color: "#ffffff", weight: 2, fillColor: "#f97316", fillOpacity: 1 })
             .bindPopup(trip.from)
             .addTo(routeLayer);
 
-          L.circleMarker(p2, { radius: 5, color: "#0f172a", fillColor: "#ffffff", fillOpacity: 1 })
+          L.circleMarker(p2, { radius: 5, color: "#ffffff", weight: 2, fillColor: "#f97316", fillOpacity: 1 })
             .bindPopup(trip.to)
             .addTo(routeLayer);
 
