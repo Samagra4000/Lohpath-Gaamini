@@ -61,6 +61,7 @@
     .btn-primary { background: #0f223d; color: white; }
     .btn-secondary { background: #e2e8f0; color: #1e293b; }
     .btn-outline { background: white; color: #1e293b; border: 1px solid #cbd5e1; }
+    .btn-sm { padding: 5px 10px; font-size: 0.77rem; }
     .btn-danger { background: #fee2e2; color: #b91c1c; padding: 4px 10px; font-size: 0.78rem; }
 
     /* Summary Cards */
@@ -120,7 +121,7 @@
     /* Frequent Activity Tabs & Clickable Rows */
     .tab-row {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       margin-bottom: 12px;
       background: #f1f5f9;
       padding: 4px;
@@ -130,9 +131,9 @@
       flex: 1;
       border: none;
       background: transparent;
-      padding: 7px 10px;
+      padding: 7px 6px;
       border-radius: 6px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 600;
       color: #475569;
       cursor: pointer;
@@ -158,7 +159,7 @@
     }
     .item-main {
       font-weight: 600;
-      color: #0f172a;
+      color: #0f223d;
       line-height: 1.3;
     }
     .item-sub {
@@ -210,22 +211,50 @@
       margin: 8px auto 0;
     }
 
-    /* Map Legend & Markers */
+    /* Map Header, Legend & Markers */
+    .map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .map-header h2 { margin-bottom: 0; }
+    .map-focus-tag {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #1d4ed8;
+      background: #eff6ff;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-left: 8px;
+    }
     .map-legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       margin-top: 12px;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
     }
     .legend-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      padding: 4px 10px;
+      border: 1px solid #cbd5e1;
+      padding: 5px 11px;
       border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .legend-pill:hover {
+      background: #e2e8f0;
+    }
+    .legend-pill.active {
+      background: #0f223d;
+      color: #ffffff;
+      border-color: #0f223d;
     }
     .color-dot {
       width: 10px;
@@ -256,6 +285,10 @@
       border-radius: 10px;
       padding: 14px;
       background: #ffffff;
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .trip-group.focused {
+      box-shadow: 0 0 0 2px #0f223d;
     }
     .group-header {
       display: flex;
@@ -264,6 +297,12 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 10px;
+    }
+    .group-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
     .group-title { font-size: 0.97rem; font-weight: 700; color: #0f172a; }
     .group-meta { font-size: 0.82rem; color: #64748b; margin-top: 2px; }
@@ -276,12 +315,24 @@
       color: #334155;
     }
     .zone-pill {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 700;
       padding: 2px 7px;
       border-radius: 6px;
       background: #dbeafe;
       color: #1e40af;
+    }
+    .line-pill {
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #fef3c7;
+      color: #92400e;
+      cursor: pointer;
+    }
+    .line-pill:hover {
+      background: #fde68a;
     }
     .leg-row {
       display: flex;
@@ -295,7 +346,7 @@
       margin-top: 6px;
       font-size: 0.88rem;
     }
-    .leg-info { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .leg-info { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
     .leg-date { color: #64748b; font-weight: 600; min-width: 84px; }
     .leg-train { color: #475569; font-size: 0.83rem; }
     .empty { color: #94a3b8; font-size: 0.9rem; padding: 12px 0; }
@@ -532,6 +583,7 @@
       <div class="tab-row">
         <button class="tab-btn active" data-tab="stations">Stations</button>
         <button class="tab-btn" data-tab="routes">Tracks</button>
+        <button class="tab-btn" data-tab="lines">Lines</button>
         <button class="tab-btn" data-tab="trains">Trains</button>
       </div>
       <div id="hotspotsList" class="empty">No journeys logged yet.</div>
@@ -548,9 +600,16 @@
   </section>
 
   <!-- Interactive Map -->
-  <section class="card" style="margin-bottom: 22px;">
-    <h2>My Railway Map</h2>
+  <section class="card" id="mapSection" style="margin-bottom: 22px;">
+    <div class="map-header">
+      <h2>
+        My Railway Map
+        <span id="mapFocusTag" class="map-focus-tag" style="display:none;"></span>
+      </h2>
+      <button class="btn btn-primary btn-sm" id="showAllTripsBtn" style="display:none;">Show All Trips</button>
+    </div>
     <div id="map" style="height: 440px; border-radius: 8px;"></div>
+    <div class="hint" style="margin-top:8px;">Tap any trip below (or in Journey History) to isolate that journey with arrows &amp; stop numbers.</div>
     <div id="mapLegend" class="map-legend"></div>
   </section>
 
@@ -594,9 +653,156 @@
       "#14b8a6", "#f43f5e", "#a855f7", "#0ea5e9", "#d97706"
     ];
 
+    // =========================================
+    // OFFICIAL HDN CORRIDORS & MAJOR REGIONAL LINES
+    // Coordinates are [lon, lat] of major junctions
+    // =========================================
+    const RAIL_CORRIDORS = [
+      {
+        id: "HDN-1-GC",
+        name: "HDN-1 · Delhi–Howrah (Grand Chord)",
+        shortName: "HDN-1 · Delhi–Howrah (Grand Chord)",
+        waypoints: [
+          [77.22, 28.64], [77.44, 28.65], [78.08, 27.89], [78.24, 27.21],
+          [79.02, 26.78], [80.35, 26.45], [81.83, 25.44], [83.12, 25.28],
+          [84.01, 24.95], [85.00, 24.80], [86.43, 23.79], [86.97, 23.69],
+          [87.87, 23.25], [88.34, 22.58]
+        ]
+      },
+      {
+        id: "HDN-1-ML",
+        name: "HDN-1 · Delhi–Howrah (Patna Main Line)",
+        shortName: "HDN-1 · Delhi–Howrah (Main Line)",
+        waypoints: [
+          [77.22, 28.64], [77.44, 28.65], [78.08, 27.89], [78.24, 27.21],
+          [80.35, 26.45], [81.83, 25.44], [83.12, 25.28], [83.97, 25.56],
+          [85.14, 25.60], [86.10, 25.18], [86.65, 24.51], [86.97, 23.69],
+          [87.87, 23.25], [88.34, 22.58]
+        ]
+      },
+      {
+        id: "HDN-2",
+        name: "HDN-2 · Howrah–Mumbai (via Nagpur)",
+        shortName: "HDN-2 · Howrah–Mumbai",
+        waypoints: [
+          [88.34, 22.58], [87.32, 22.34], [86.20, 22.77], [84.86, 22.23],
+          [84.01, 21.85], [82.15, 22.07], [81.63, 21.25], [80.19, 21.46],
+          [79.09, 21.15], [77.77, 20.70], [75.78, 21.05], [73.79, 19.95],
+          [73.13, 19.24], [72.84, 18.94]
+        ]
+      },
+      {
+        id: "HDN-3",
+        name: "HDN-3 · Mumbai–Delhi (via Kota)",
+        shortName: "HDN-3 · Mumbai–Delhi",
+        waypoints: [
+          [72.82, 18.97], [72.84, 21.20], [73.18, 22.31], [74.25, 22.84],
+          [75.05, 23.34], [75.88, 25.22], [76.35, 26.02], [77.67, 27.48],
+          [77.22, 28.64]
+        ]
+      },
+      {
+        id: "HDN-4",
+        name: "HDN-4 · Delhi–Guwahati (via Lucknow–Gorakhpur)",
+        shortName: "HDN-4 · Delhi–Guwahati",
+        waypoints: [
+          [77.22, 28.64], [78.77, 28.83], [79.41, 28.34], [80.92, 26.83],
+          [81.96, 27.13], [83.38, 26.76], [84.74, 25.78], [85.21, 25.69],
+          [85.91, 25.42], [87.57, 25.54], [88.44, 26.68], [89.45, 26.32],
+          [90.56, 26.47], [91.75, 26.18]
+        ]
+      },
+      {
+        id: "HDN-5",
+        name: "HDN-5 · Delhi–Chennai (Grand Trunk)",
+        shortName: "HDN-5 · Delhi–Chennai (GT)",
+        waypoints: [
+          [77.22, 28.64], [77.67, 27.48], [77.99, 27.16], [78.18, 26.22],
+          [78.55, 25.45], [77.41, 23.27], [77.76, 22.61], [79.09, 21.15],
+          [79.35, 19.86], [79.59, 17.97], [80.62, 16.52], [80.04, 15.51],
+          [79.99, 14.45], [80.28, 13.08]
+        ]
+      },
+      {
+        id: "HDN-6",
+        name: "HDN-6 · Howrah–Chennai (East Coast)",
+        shortName: "HDN-6 · Howrah–Chennai",
+        waypoints: [
+          [88.34, 22.58], [87.32, 22.34], [86.93, 21.49], [85.84, 20.27],
+          [84.79, 19.31], [83.30, 17.72], [81.78, 17.00], [80.62, 16.52],
+          [79.99, 14.45], [80.28, 13.08]
+        ]
+      },
+      {
+        id: "HDN-7",
+        name: "HDN-7 · Mumbai–Chennai (via Pune–Solapur)",
+        shortName: "HDN-7 · Mumbai–Chennai",
+        waypoints: [
+          [72.84, 18.94], [73.13, 19.24], [73.87, 18.53], [75.90, 17.66],
+          [76.83, 17.32], [77.37, 15.17], [78.82, 14.47], [79.51, 13.63],
+          [80.28, 13.08]
+        ]
+      },
+      {
+        id: "REG-HPM",
+        name: "Howrah–Prayagraj–Mumbai Line (via Jabalpur)",
+        shortName: "Prayagraj–Jabalpur–Mumbai",
+        waypoints: [
+          [81.83, 25.44], [80.83, 24.58], [80.40, 23.83], [79.95, 23.16],
+          [77.76, 22.61], [76.35, 21.82], [75.78, 21.05], [73.13, 19.24],
+          [72.84, 18.94]
+        ]
+      },
+      {
+        id: "REG-DJA",
+        name: "Delhi–Jaipur–Ahmedabad Line",
+        shortName: "Delhi–Jaipur–Ahmedabad",
+        waypoints: [
+          [77.22, 28.64], [76.62, 28.19], [76.61, 27.56], [75.79, 26.92],
+          [74.64, 26.46], [72.78, 24.47], [72.43, 24.17], [72.60, 23.03]
+        ]
+      },
+      {
+        id: "REG-KR",
+        name: "Konkan Railway Line",
+        shortName: "Konkan Railway",
+        waypoints: [
+          [73.12, 18.44], [73.32, 16.99], [73.98, 15.27], [74.44, 14.81],
+          [74.74, 13.34], [74.85, 12.86]
+        ]
+      },
+      {
+        id: "REG-VL",
+        name: "Varanasi–Lucknow / Ayodhya Line",
+        shortName: "Varanasi–Lucknow Line",
+        waypoints: [
+          [82.99, 25.33], [82.68, 25.75], [82.19, 26.79], [82.07, 26.26],
+          [81.20, 26.92], [80.92, 26.83]
+        ]
+      },
+      {
+        id: "REG-BK",
+        name: "Bilaspur–Katni Line (via Pendra Road)",
+        shortName: "Bilaspur–Katni Line",
+        waypoints: [
+          [82.15, 22.07], [81.90, 22.74], [81.36, 23.30], [80.40, 23.83]
+        ]
+      },
+      {
+        id: "REG-SB",
+        name: "Sahibganj Loop (Howrah–Bolpur–Bhagalpur)",
+        shortName: "Sahibganj Loop",
+        waypoints: [
+          [88.34, 22.58], [87.87, 23.25], [87.70, 23.67], [87.91, 24.18],
+          [87.64, 25.24], [86.98, 25.24], [86.10, 25.18]
+        ]
+      }
+    ];
+
     let zoneChartInstance = null;
     let activeFrequentTab = "stations";
     let showAllFrequent = false;
+    let focusedGroupNumber = null;
 
     // 1. Load saved trips from browser storage
     let trips = JSON.parse(localStorage.getItem("railway_trips")) || [];
@@ -638,6 +844,7 @@
         allStations = [...modernStations, ...loaded];
         fromInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. NDLS)`;
         toInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. BSB)`;
+        corridorCache.clear();
         renderDashboard();
         renderMap();
       } catch (error) {
@@ -668,6 +875,7 @@
 
     const trainByNumber = new Map();
     const routeCache = new Map();
+    const corridorCache = new Map();
 
     async function loadTrains() {
       const trainInput = document.getElementById("train");
@@ -699,12 +907,14 @@
 
         trainInput.placeholder = `Search ${allTrains.length.toLocaleString()} trains (track geometry ready)`;
         routeCache.clear();
+        corridorCache.clear();
+        renderDashboard();
         renderMap();
       } catch (error) {}
     }
 
     // =========================================
-    // RAILWAY TRACK GEOMETRY & DISTANCE ENGINE
+    // RAILWAY TRACK GEOMETRY & CORRIDOR ENGINE
     // =========================================
     function haversineKm(lon1, lat1, lon2, lat2) {
       const R = 6371;
@@ -715,6 +925,84 @@
         Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
         Math.sin(dLon / 2) * Math.sin(dLon / 2);
       return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function pointToSegmentDistKm(pt, a, b) {
+      const cosLat = Math.cos(((a[1] + b[1]) * 0.5) * Math.PI / 180);
+      const px = pt[0] * cosLat, py = pt[1];
+      const ax = a[0] * cosLat, ay = a[1];
+      const bx = b[0] * cosLat, by = b[1];
+
+      const dx = bx - ax, dy = by - ay;
+      const lenSq = dx * dx + dy * dy;
+      let t = lenSq === 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / lenSq;
+      t = Math.max(0, Math.min(1, t));
+
+      const projX = ax + t * dx;
+      const projY = ay + t * dy;
+      return Math.hypot(px - projX, py - projY) * 111.32;
+    }
+
+    function distToCorridorKm(pt, waypoints) {
+      let minD = Infinity;
+      for (let i = 0; i < waypoints.length - 1; i++) {
+        const d = pointToSegmentDistKm(pt, waypoints[i], waypoints[i + 1]);
+        if (d < minD) minD = d;
+      }
+      return minD;
+    }
+
+    function classifyCorridor(trip) {
+      const cacheKey = `${trip.from}|${trip.to}|${trip.train || ""}`;
+      if (corridorCache.has(cacheKey)) return corridorCache.get(cacheKey);
+
+      const fromSt = findStation(trip.from);
+      const toSt = findStation(trip.to);
+      if (!fromSt || !toSt || !fromSt.coords || !toSt.coords) {
+        const fallback = { id: "REGIONAL", name: "Regional / Branch Line", shortName: "Regional / Branch" };
+        corridorCache.set(cacheKey, fallback);
+        return fallback;
+      }
+
+      const route = findRailRoute(fromSt.coords, toSt.coords, trip.train);
+      const coords = route.coords;
+
+      // Sample up to 16 points evenly along the track
+      const sampleCount = Math.min(16, Math.max(2, coords.length));
+      const samples = [];
+      for (let i = 0; i < sampleCount; i++) {
+        const idx = Math.round((i / (sampleCount - 1)) * (coords.length - 1));
+        samples.push(coords[idx]);
+      }
+
+      let bestCorridor = null;
+      let bestScore = 0;
+      let bestAvgDist = Infinity;
+
+      for (const corridor of RAIL_CORRIDORS) {
+        let hits = 0;
+        let distSum = 0;
+        for (const pt of samples) {
+          const d = distToCorridorKm(pt, corridor.waypoints);
+          distSum += d;
+          if (d <= 28) hits++;
+        }
+        const score = hits / samples.length;
+        const avgDist = distSum / samples.length;
+
+        if (score > bestScore || (score === bestScore && avgDist < bestAvgDist)) {
+          bestScore = score;
+          bestAvgDist = avgDist;
+          bestCorridor = corridor;
+        }
+      }
+
+      const result = (bestCorridor && bestScore >= 0.65)
+        ? { id: bestCorridor.id, name: bestCorridor.name, shortName: bestCorridor.shortName }
+        : { id: "REGIONAL", name: "Regional / Branch Line", shortName: "Regional / Branch" };
+
+      corridorCache.set(cacheKey, result);
+      return result;
     }
 
     function sliceTrack(lineCoords, fromCoord, toCoord, maxToleranceDeg = 0.25) {
@@ -878,6 +1166,7 @@
     function buildFrequentStats() {
       const stationMap = new Map();
       const routeMap = new Map();
+      const lineMap = new Map();
       const trainMap = new Map();
       const totalKmAll = trips.reduce((s, t) => s + (Number(t.km) || 0), 0);
       const totalTripsAll = trips.length;
@@ -887,7 +1176,7 @@
         const fromKey = getStationKey(trip.from);
         const toKey = getStationKey(trip.to);
 
-        // Stations (count both departures & arrivals)
+        // Stations
         if (fromKey) {
           if (!stationMap.has(fromKey)) {
             stationMap.set(fromKey, { key: fromKey, label: trip.from.trim(), departures: 0, arrivals: 0, km: 0, trips: [] });
@@ -934,6 +1223,15 @@
           rt.trips.push(trip);
         }
 
+        // HDN Corridors & Major Lines
+        const corridor = classifyCorridor(trip);
+        if (!lineMap.has(corridor.id)) {
+          lineMap.set(corridor.id, { key: corridor.id, label: corridor.name, shortName: corridor.shortName, km: 0, trips: [] });
+        }
+        const ln = lineMap.get(corridor.id);
+        ln.km += km;
+        ln.trips.push(trip);
+
         // Trains
         const tKey = getTrainKey(trip.train);
         if (tKey) {
@@ -948,9 +1246,10 @@
 
       const stations = [...stationMap.values()].sort((a, b) => (b.departures + b.arrivals) - (a.departures + a.arrivals) || b.km - a.km);
       const routes = [...routeMap.values()].sort((a, b) => b.trips.length - a.trips.length || b.km - a.km);
+      const lines = [...lineMap.values()].sort((a, b) => b.km - a.km || b.trips.length - a.trips.length);
       const trains = [...trainMap.values()].sort((a, b) => b.trips.length - a.trips.length || b.km - a.km);
 
-      return { stations, routes, trains, totalKmAll, totalTripsAll };
+      return { stations, routes, lines, trains, totalKmAll, totalTripsAll };
     }
 
     function renderFrequentActivity() {
@@ -960,7 +1259,7 @@
         return;
       }
 
-      const { stations, routes, trains, totalKmAll, totalTripsAll } = buildFrequentStats();
+      const { stations, routes, lines, trains, totalKmAll, totalTripsAll } = buildFrequentStats();
       let items = [];
 
       if (activeFrequentTab === "stations") {
@@ -980,12 +1279,26 @@
         items = routes.map(rt => {
           const runs = rt.trips.length;
           const pct = totalKmAll > 0 ? Math.round((rt.km / totalKmAll) * 100) : 0;
+          const sampleLine = classifyCorridor(rt.trips[0]).shortName;
           return {
             type: "route",
             key: rt.key,
             title: `${rt.stationALabel} ↔ ${rt.stationBLabel}`,
-            sub: `${rt.km.toLocaleString()} km • ${rt.dirAB}→ / ${rt.dirBA}←`,
+            sub: `${sampleLine} • ${rt.km.toLocaleString()} km`,
             countText: `${runs} ${runs === 1 ? "run" : "runs"}`,
+            pctText: `${pct}% km`
+          };
+        });
+      } else if (activeFrequentTab === "lines") {
+        items = lines.map(ln => {
+          const runs = ln.trips.length;
+          const pct = totalKmAll > 0 ? Math.round((ln.km / totalKmAll) * 100) : 0;
+          return {
+            type: "line",
+            key: ln.key,
+            title: ln.label,
+            sub: `${ln.km.toLocaleString()} km logged on this line`,
+            countText: `${runs} ${runs === 1 ? "trip" : "trips"}`,
             pctText: `${pct}% km`
           };
         });
@@ -1034,7 +1347,7 @@
     }
 
     function openReport(type, key) {
-      const { stations, routes, trains, totalKmAll, totalTripsAll } = buildFrequentStats();
+      const { stations, routes, lines, trains, totalKmAll, totalTripsAll } = buildFrequentStats();
       const modal = document.getElementById("reportModal");
       const badgeEl = document.getElementById("reportTypeBadge");
       const titleEl = document.getElementById("reportTitle");
@@ -1083,7 +1396,6 @@
           </div>
         `;
 
-        // Connected stations & trains at this station
         const peerMap = new Map();
         const localTrains = new Map();
         matchedTrips.forEach(t => {
@@ -1122,6 +1434,7 @@
         matchedTrips = [...rt.trips].sort((a, b) => a.date.localeCompare(b.date));
         const tripPct = totalTripsAll > 0 ? ((rt.trips.length / totalTripsAll) * 100).toFixed(1) : "0";
         const kmPct = totalKmAll > 0 ? ((rt.km / totalKmAll) * 100).toFixed(1) : "0";
+        const corridor = classifyCorridor(matchedTrips[0]);
 
         const trainCounts = new Map();
         matchedTrips.forEach(t => {
@@ -1133,9 +1446,8 @@
           }
         });
         const sortedTrains = [...trainCounts.values()].sort((a, b) => b.count - a.count);
-        const topTrain = sortedTrains[0] ? sortedTrains[0].label : "—";
 
-        badgeEl.textContent = "Track / Route Report";
+        badgeEl.textContent = "Track Report";
         titleEl.textContent = `${rt.stationALabel} ↔ ${rt.stationBLabel}`;
 
         statsHtml = `
@@ -1156,14 +1468,69 @@
               <div class="report-stat-sub">${kmPct}% of total distance</div>
             </div>
             <div class="report-stat">
-              <div class="report-stat-label">Most Used Train</div>
-              <div class="report-stat-val" style="font-size:0.88rem; line-height:1.3;">${escapeHtml(topTrain)}</div>
+              <div class="report-stat-label">Railway Line</div>
+              <div class="report-stat-val" style="font-size:0.86rem; line-height:1.3;">${escapeHtml(corridor.shortName)}</div>
+            </div>
+          </div>
+        `;
+
+        breakdownHtml += `<div class="report-section-title">Corridor Classification</div><div class="chip-wrap">` +
+          `<button class="report-chip" data-report-type="line" data-report-key="${escapeHtml(corridor.id)}">${escapeHtml(corridor.name)}</button>` +
+          `</div>`;
+
+        if (sortedTrains.length > 0) {
+          breakdownHtml += `<div class="report-section-title">Trains Taken on This Track</div><div class="chip-wrap">` +
+            sortedTrains.map(tr => `<button class="report-chip" data-report-type="train" data-report-key="${escapeHtml(tr.key)}">${escapeHtml(tr.label)} (${tr.count}×)</button>`).join("") +
+            `</div>`;
+        }
+      } else if (type === "line") {
+        const ln = lines.find(l => l.key === key);
+        if (!ln) return;
+
+        matchedTrips = [...ln.trips].sort((a, b) => a.date.localeCompare(b.date));
+        const tripPct = totalTripsAll > 0 ? ((ln.trips.length / totalTripsAll) * 100).toFixed(1) : "0";
+        const kmPct = totalKmAll > 0 ? ((ln.km / totalKmAll) * 100).toFixed(1) : "0";
+
+        const trainCounts = new Map();
+        matchedTrips.forEach(t => {
+          const tk = getTrainKey(t.train);
+          if (tk) {
+            const prev = trainCounts.get(tk) || { key: tk, label: t.train.trim(), count: 0 };
+            prev.count++;
+            trainCounts.set(tk, prev);
+          }
+        });
+        const sortedTrains = [...trainCounts.values()].sort((a, b) => b.count - a.count);
+
+        badgeEl.textContent = "Corridor / Line Report";
+        titleEl.textContent = ln.label;
+
+        statsHtml = `
+          <div class="report-stats">
+            <div class="report-stat">
+              <div class="report-stat-label">Journeys on Line</div>
+              <div class="report-stat-val">${ln.trips.length}</div>
+              <div class="report-stat-sub">${tripPct}% of all journeys</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Total Distance</div>
+              <div class="report-stat-val">${ln.km.toLocaleString()} km</div>
+              <div class="report-stat-sub">${kmPct}% of total distance</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Avg Run Length</div>
+              <div class="report-stat-val">${Math.round(ln.km / ln.trips.length).toLocaleString()} km</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Date Span</div>
+              <div class="report-stat-val" style="font-size:0.95rem;">${matchedTrips[0].date}</div>
+              <div class="report-stat-sub">${matchedTrips.length === 1 ? "Single trip" : `Latest: ${matchedTrips[matchedTrips.length - 1].date}`}</div>
             </div>
           </div>
         `;
 
         if (sortedTrains.length > 0) {
-          breakdownHtml += `<div class="report-section-title">Trains Taken on This Track</div><div class="chip-wrap">` +
+          breakdownHtml += `<div class="report-section-title">Trains Used on This Line</div><div class="chip-wrap">` +
             sortedTrains.map(tr => `<button class="report-chip" data-report-type="train" data-report-key="${escapeHtml(tr.key)}">${escapeHtml(tr.label)} (${tr.count}×)</button>`).join("") +
             `</div>`;
         }
@@ -1268,6 +1635,13 @@
     document.getElementById("reportBody").addEventListener("click", e => {
       const chip = e.target.closest("[data-report-type]");
       if (chip) openReport(chip.dataset.reportType, chip.dataset.reportKey);
+    });
+
+    document.getElementById("tripLogContainer").addEventListener("click", e => {
+      const linePill = e.target.closest("[data-report-type]");
+      if (linePill) {
+        openReport(linePill.dataset.reportType, linePill.dataset.reportKey);
+      }
     });
 
     document.getElementById("closeReportBtn").addEventListener("click", closeReport);
@@ -1427,7 +1801,7 @@
     });
 
     // =========================================
-    // MAP WITH TRACK ROUTES, COLORS & ARROWS
+    // CLICK-TO-FOCUS MAP ENGINE
     // =========================================
     const satelliteHybrid = L.tileLayer("https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&gl=IN", {
       attribution: "© Google Maps"
@@ -1452,6 +1826,21 @@
     }).addTo(map);
 
     const routeLayer = L.layerGroup().addTo(map);
+
+    function focusTrip(groupNumber, shouldScroll = false) {
+      focusedGroupNumber = (focusedGroupNumber === groupNumber) ? null : groupNumber;
+      renderMap();
+      renderDashboard();
+      if (shouldScroll && focusedGroupNumber !== null) {
+        document.getElementById("mapSection").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    document.getElementById("showAllTripsBtn").addEventListener("click", () => {
+      focusedGroupNumber = null;
+      renderMap();
+      renderDashboard();
+    });
 
     function addDirectionArrow(p1, p2, color, popupHtml) {
       const midLat = (p1[0] + p2[0]) / 2;
@@ -1479,20 +1868,44 @@
       const groups = getGroupedJourneys();
       const plottedCoords = [];
       const legendEl = document.getElementById("mapLegend");
+      const showAllBtn = document.getElementById("showAllTripsBtn");
+      const focusTag = document.getElementById("mapFocusTag");
 
-      if (groups.length === 0) { legendEl.innerHTML = ""; return; }
+      if (focusedGroupNumber !== null && !groups.some(g => g.groupNumber === focusedGroupNumber)) {
+        focusedGroupNumber = null;
+      }
 
-      const legendItems = [];
+      if (groups.length === 0) {
+        legendEl.innerHTML = "";
+        showAllBtn.style.display = "none";
+        focusTag.style.display = "none";
+        return;
+      }
 
-      groups.forEach(group => {
+      const isSingleFocus = focusedGroupNumber !== null;
+      showAllBtn.style.display = isSingleFocus ? "inline-block" : "none";
+      if (isSingleFocus) {
+        const activeGroup = groups.find(g => g.groupNumber === focusedGroupNumber);
+        focusTag.textContent = `Showing Trip #${activeGroup.groupNumber} only`;
+        focusTag.style.display = "inline-block";
+      } else {
+        focusTag.style.display = "none";
+      }
+
+      // Always render all clickable pills in the legend
+      legendEl.innerHTML = groups.map(group => `
+        <button type="button" class="legend-pill ${focusedGroupNumber === group.groupNumber ? "active" : ""}" onclick="focusTrip(${group.groupNumber})">
+          <span class="color-dot" style="background:${group.color};"></span>
+          <strong>Trip ${group.groupNumber}:</strong> ${escapeHtml(group.chain)} (${group.dateRange})
+        </button>
+      `).join("");
+
+      const groupsToDraw = isSingleFocus
+        ? groups.filter(g => g.groupNumber === focusedGroupNumber)
+        : groups;
+
+      groupsToDraw.forEach(group => {
         const color = group.color;
-        legendItems.push(`
-          <span class="legend-pill">
-            <span class="color-dot" style="background:${color};"></span>
-            <strong>Trip ${group.groupNumber}:</strong> ${escapeHtml(group.chain)} (${group.dateRange})
-          </span>
-        `);
-
         let stepCounter = 1;
 
         group.legs.forEach((trip, legIdx) => {
@@ -1503,6 +1916,7 @@
           const route = findRailRoute(fromSt.coords, toSt.coords, trip.train);
           const latLngs = route.coords.map(c => [c[1], c[0]]);
           const zone = resolveZone(trip);
+          const corridor = classifyCorridor(trip);
 
           const legLabel = group.legs.length > 1
             ? `Trip ${group.groupNumber} • Leg ${legIdx + 1} of ${group.legs.length}`
@@ -1510,6 +1924,7 @@
 
           const popupHtml = `
             <strong>${legLabel} (${zone})</strong><br>
+            <span style="color:#92400e; font-size:0.8em;">${escapeHtml(corridor.shortName)}</span><br>
             ${trip.date}<br>
             <strong>${escapeHtml(trip.from)} → ${escapeHtml(trip.to)}</strong><br>
             ${Number(trip.km).toLocaleString()} km${trip.train ? "<br>" + escapeHtml(trip.train) : ""}
@@ -1517,59 +1932,67 @@
 
           L.polyline(latLngs, {
             color: color,
-            weight: 4,
-            opacity: 0.92,
+            weight: isSingleFocus ? 4.5 : 3,
+            opacity: isSingleFocus ? 0.95 : 0.8,
             dashArray: route.isRailTrack ? null : "7, 7"
           }).bindPopup(popupHtml).addTo(routeLayer);
-
-          const midIdx = Math.floor((latLngs.length - 1) / 2);
-          addDirectionArrow(latLngs[midIdx], latLngs[midIdx + 1], color, popupHtml);
-
-          if (latLngs.length >= 6) {
-            const q1 = Math.floor((latLngs.length - 1) * 0.25);
-            const q3 = Math.floor((latLngs.length - 1) * 0.75);
-            addDirectionArrow(latLngs[q1], latLngs[q1 + 1], color, popupHtml);
-            addDirectionArrow(latLngs[q3], latLngs[q3 + 1], color, popupHtml);
-          }
 
           const startPoint = latLngs[0];
           const endPoint = latLngs[latLngs.length - 1];
 
-          if (group.legs.length > 1) {
-            if (legIdx === 0 || getStationKey(group.legs[legIdx - 1].to) !== getStationKey(trip.from)) {
-              const startIcon = L.divIcon({
+          if (isSingleFocus) {
+            // Full directional arrows & stop badges in Single-Trip Focus mode
+            const midIdx = Math.floor((latLngs.length - 1) / 2);
+            addDirectionArrow(latLngs[midIdx], latLngs[midIdx + 1], color, popupHtml);
+
+            if (latLngs.length >= 6) {
+              const q1 = Math.floor((latLngs.length - 1) * 0.25);
+              const q3 = Math.floor((latLngs.length - 1) * 0.75);
+              addDirectionArrow(latLngs[q1], latLngs[q1 + 1], color, popupHtml);
+              addDirectionArrow(latLngs[q3], latLngs[q3 + 1], color, popupHtml);
+            }
+
+            if (group.legs.length > 1) {
+              if (legIdx === 0 || getStationKey(group.legs[legIdx - 1].to) !== getStationKey(trip.from)) {
+                const startIcon = L.divIcon({
+                  className: "",
+                  iconSize: [20, 20],
+                  iconAnchor: [10, 10],
+                  html: `<div class="step-badge" style="background:${color};">${stepCounter++}</div>`
+                });
+                L.marker(startPoint, { icon: startIcon })
+                  .bindPopup(`<strong>Stop ${stepCounter - 1}:</strong> ${escapeHtml(trip.from)}<br>${trip.date}`)
+                  .addTo(routeLayer);
+              }
+
+              const endIcon = L.divIcon({
                 className: "",
                 iconSize: [20, 20],
                 iconAnchor: [10, 10],
                 html: `<div class="step-badge" style="background:${color};">${stepCounter++}</div>`
               });
-              L.marker(startPoint, { icon: startIcon })
-                .bindPopup(`<strong>Stop ${stepCounter - 1}:</strong> ${escapeHtml(trip.from)}<br>${trip.date}`)
+              L.marker(endPoint, { icon: endIcon })
+                .bindPopup(`<strong>Stop ${stepCounter - 1}:</strong> ${escapeHtml(trip.to)}<br>${trip.date}`)
                 .addTo(routeLayer);
+            } else {
+              L.circleMarker(startPoint, { radius: 6, color: "#ffffff", weight: 2, fillColor: color, fillOpacity: 1 })
+                .bindPopup(`<strong>Start:</strong> ${escapeHtml(trip.from)}`).addTo(routeLayer);
+              L.circleMarker(endPoint, { radius: 7, color: "#0f172a", weight: 2, fillColor: color, fillOpacity: 1 })
+                .bindPopup(`<strong>Destination:</strong> ${escapeHtml(trip.to)}`).addTo(routeLayer);
             }
-
-            const endIcon = L.divIcon({
-              className: "",
-              iconSize: [20, 20],
-              iconAnchor: [10, 10],
-              html: `<div class="step-badge" style="background:${color};">${stepCounter++}</div>`
-            });
-            L.marker(endPoint, { icon: endIcon })
-              .bindPopup(`<strong>Stop ${stepCounter - 1}:</strong> ${escapeHtml(trip.to)}<br>${trip.date}`)
-              .addTo(routeLayer);
           } else {
-            L.circleMarker(startPoint, { radius: 5, color: "#ffffff", weight: 2, fillColor: color, fillOpacity: 1 })
-              .bindPopup(`<strong>Start:</strong> ${escapeHtml(trip.from)}`).addTo(routeLayer);
-            L.circleMarker(endPoint, { radius: 6, color: "#0f172a", weight: 2, fillColor: color, fillOpacity: 1 })
-              .bindPopup(`<strong>Destination:</strong> ${escapeHtml(trip.to)}`).addTo(routeLayer);
+            // Clean overview dots in Full Map mode (no clutter)
+            L.circleMarker(startPoint, { radius: 4, color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 0.95 })
+              .bindPopup(`<strong>${escapeHtml(trip.from)}</strong>`).addTo(routeLayer);
+            L.circleMarker(endPoint, { radius: 4, color: "#0f172a", weight: 1.5, fillColor: color, fillOpacity: 0.95 })
+              .bindPopup(`<strong>${escapeHtml(trip.to)}</strong>`).addTo(routeLayer);
           }
 
           latLngs.forEach(pt => plottedCoords.push(pt));
         });
       });
 
-      legendEl.innerHTML = legendItems.join("");
-      if (plottedCoords.length > 0) map.fitBounds(plottedCoords, { padding: [30, 30] });
+      if (plottedCoords.length > 0) map.fitBounds(plottedCoords, { padding: [35, 35] });
     }
 
     // =========================================
@@ -1658,7 +2081,7 @@
       document.getElementById("yearKm").textContent = `${yearKm.toLocaleString()} km`;
       document.getElementById("totalTrips").textContent = trips.length;
 
-      // Frequent Activity (Stations / Tracks / Trains)
+      // Frequent Activity (Stations / Tracks / Lines / Trains)
       renderFrequentActivity();
 
       // Monthly Bar Chart
@@ -1696,8 +2119,9 @@
       } else {
         logContainer.innerHTML = groups.map(group => {
           const isMulti = group.legs.length > 1;
+          const isFocused = focusedGroupNumber === group.groupNumber;
           return `
-            <div class="trip-group" style="border-left-color: ${group.color};">
+            <div class="trip-group ${isFocused ? "focused" : ""}" style="border-left-color: ${group.color};">
               <div class="group-header">
                 <div>
                   <div class="group-title">
@@ -1708,23 +2132,32 @@
                     Trip #${group.groupNumber} • ${group.dateRange} • <strong>${group.totalKm.toLocaleString()} km</strong>
                   </div>
                 </div>
-                <span class="group-badge">
-                  ${isMulti ? `Connected Journey (${group.legs.length} legs)` : "Single Journey"}
-                </span>
+                <div class="group-header-actions">
+                  <span class="group-badge">
+                    ${isMulti ? `Connected (${group.legs.length} legs)` : "Single"}
+                  </span>
+                  <button class="btn ${isFocused ? "btn-primary" : "btn-outline"} btn-sm" onclick="focusTrip(${group.groupNumber}, true)">
+                    ${isFocused ? "Showing on Map" : "Focus on Map"}
+                  </button>
+                </div>
               </div>
 
-              ${group.legs.map((leg, i) => `
-                <div class="leg-row">
-                  <div class="leg-info">
-                    <span class="leg-date">${leg.date}</span>
-                    <span>${isMulti ? `<strong>Leg ${i + 1}:</strong> ` : ""}<strong>${escapeHtml(leg.from)}</strong> → <strong>${escapeHtml(leg.to)}</strong></span>
-                    <span class="zone-pill">${resolveZone(leg)}</span>
-                    <span class="leg-train">${escapeHtml(leg.train || "—")}</span>
-                    <strong>${Number(leg.km).toLocaleString()} km</strong>
+              ${group.legs.map((leg, i) => {
+                const corridor = classifyCorridor(leg);
+                return `
+                  <div class="leg-row">
+                    <div class="leg-info">
+                      <span class="leg-date">${leg.date}</span>
+                      <span>${isMulti ? `<strong>Leg ${i + 1}:</strong> ` : ""}<strong>${escapeHtml(leg.from)}</strong> → <strong>${escapeHtml(leg.to)}</strong></span>
+                      <span class="zone-pill">${resolveZone(leg)}</span>
+                      <span class="line-pill" data-report-type="line" data-report-key="${escapeHtml(corridor.id)}" title="View corridor report">${escapeHtml(corridor.shortName)}</span>
+                      <span class="leg-train">${escapeHtml(leg.train || "—")}</span>
+                      <strong>${Number(leg.km).toLocaleString()} km</strong>
+                    </div>
+                    <button class="btn btn-danger" onclick="deleteTrip(${leg.id})">Delete</button>
                   </div>
-                  <button class="btn btn-danger" onclick="deleteTrip(${leg.id})">Delete</button>
-                </div>
-              `).join("")}
+                `;
+              }).join("")}
             </div>
           `;
         }).join("");
@@ -1794,6 +2227,7 @@
           if (!Array.isArray(imported)) throw new Error("Invalid format");
           if (confirm(`Restore ${imported.length} journeys from this backup? This will replace your current log.`)) {
             trips = imported;
+            focusedGroupNumber = null;
             saveAndRender();
           }
         } catch (err) {
@@ -1814,6 +2248,7 @@
         { id: 3, date: `${y}-${m}-04`, from: "New Delhi (NDLS)", to: "Varanasi Jn (BSB)", km: 759, train: "12560 Shiv Ganga Express", zone: "NR" },
         { id: 4, date: `${y}-${m}-05`, from: "Varanasi Jn (BSB)", to: "Howrah Jn (HWH)", km: 678, train: "12334 Vibhuti Express", zone: "ER" }
       ];
+      focusedGroupNumber = null;
       saveAndRender();
     });
 
@@ -1821,6 +2256,7 @@
     document.getElementById("clearAllBtn").addEventListener("click", function () {
       if (trips.length === 0 || confirm("Clear all recorded journeys?")) {
         trips = [];
+        focusedGroupNumber = null;
         saveAndRender();
       }
     });
