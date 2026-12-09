@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
+  <!-- PDF.js Library (Reads Ticket PDFs locally in your browser) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
   <!-- =========================================
        PART 1: STYLING (CSS) — How it looks
        ========================================= -->
@@ -67,6 +70,22 @@
       margin-bottom: 24px;
     }
     h2 { font-size: 1.1rem; margin-bottom: 14px; color: #0f172a; }
+
+    /* PDF Upload Box */
+    .pdf-box {
+      background: #eff6ff;
+      border: 1px dashed #3b82f6;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+    .pdf-box label { color: #1d4ed8; margin-bottom: 6px; }
+    .pdf-box input[type="file"] {
+      border: none;
+      padding: 4px 0;
+      font-size: 0.85rem;
+      background: transparent;
+    }
 
     /* Form */
     form { display: grid; gap: 12px; }
@@ -137,6 +156,14 @@
   <section class="two-col">
     <div class="card">
       <h2>Log a New Journey</h2>
+
+      <!-- Ticket PDF Auto-Fill -->
+      <div class="pdf-box">
+        <label for="ticketPdf">Auto-fill from Ticket PDF (IRCTC)</label>
+        <input type="file" id="ticketPdf" accept="application/pdf" />
+        <div class="hint" id="pdfStatus">Reads ticket locally on your device — never uploaded anywhere.</div>
+      </div>
+
       <form id="tripForm">
         <div>
           <label for="date">Date</label>
@@ -204,10 +231,13 @@
        PART 3: LOGIC (JAVASCRIPT) — How it works
        ========================================= -->
   <script>
+    // Configure PDF.js worker
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
     // 1. Load saved trips from browser storage
     let trips = JSON.parse(localStorage.getItem("railway_trips")) || [];
 
-    // 1B. Updated modern stations (fixes renamed stations missing from older datasets)
+    // 1B. Updated modern stations
     const modernStations = [
       { label: "New Delhi (NDLS)", zone: "NR", coords: [77.2219, 28.6429] },
       { label: "Varanasi Jn (BSB)", zone: "NR", coords: [82.9869, 25.3268] },
@@ -224,7 +254,6 @@
 
     let allStations = [...modernStations];
 
-    // Load full Indian Railways stations dataset
     async function loadStations() {
       const fromInput = document.getElementById("from");
       const toInput = document.getElementById("to");
@@ -252,7 +281,7 @@
       }
     }
 
-    // 1C. Starter list of popular trains + background fetch for 5,000+ trains
+    // 1C. Trains list
     let allTrains = [
       "22436 New Delhi - Varanasi Vande Bharat",
       "22435 Varanasi - New Delhi Vande Bharat",
@@ -286,10 +315,95 @@
 
         allTrains = [...allTrains, ...loadedTrains];
         trainInput.placeholder = `Search ${allTrains.length.toLocaleString()} trains (e.g. 12559)`;
-      } catch (error) {
-        // Keep starter list if offline
-      }
+      } catch (error) {}
     }
+
+    // 1D. Ticket PDF Reader
+    document.getElementById("ticketPdf").addEventListener("change", async function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const statusEl = document.getElementById("pdfStatus");
+      statusEl.textContent = "Reading ticket PDF...";
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const page = await pdf.getPage(1);
+        const textContent = await page.getTextContent();
+        const rawText = textContent.items.map(item => item.str).join(" ");
+
+        const filled = [];
+
+        // A. Extract Date (e.g. 14-Nov-2026 or 14/11/2026)
+        const monthMap = {
+          jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+          jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
+        };
+        const dateWordMatch = rawText.match(/\b(\d{1,2})[-\s]([A-Za-z]{3})[-\s](\d{4})\b/);
+        const dateNumMatch = rawText.match(/\b(\d{2})[\/\-](\d{2})[\/\-](\d{4})\b/);
+
+        if (dateWordMatch && monthMap[dateWordMatch[2].toLowerCase()]) {
+          const dd = dateWordMatch[1].padStart(2, "0");
+          const mm = monthMap[dateWordMatch[2].toLowerCase()];
+          const yyyy = dateWordMatch[3];
+          document.getElementById("date").value = `${yyyy}-${mm}-${dd}`;
+          filled.push("Date");
+        } else if (dateNumMatch) {
+          document.getElementById("date").value = `${dateNumMatch[3]}-${dateNumMatch[2]}-${dateNumMatch[1]}`;
+          filled.push("Date");
+        }
+
+        // B. Extract Stations like "NEW DELHI (NDLS)"
+        const stationRegex = /([A-Z][A-Z\s\.]{1,28})\s*\(([A-Z]{2,5})\)/g;
+        const foundStations = [];
+        let match;
+        while ((match = stationRegex.exec(rawText)) !== null) {
+          const name = match[1].trim().replace(/\s+/g, " ");
+          const code = match[2].trim();
+          // Skip noise like "(IRCTC)" or "(ERS)"
+          if (["IRCTC", "ERS", "CNF", "RAC", "WL", "GN", "TQ", "PQWL", "RLWL"].includes(code)) continue;
+          const label = `${name} (${code})`;
+          if (!foundStations.some(s => s.endsWith(`(${code})`))) {
+            foundStations.push(label);
+          }
+        }
+
+        if (foundStations.length >= 2) {
+          const fromMatch = findStation(foundStations[0]);
+          const toMatch = findStation(foundStations[1]);
+          document.getElementById("from").value = fromMatch ? fromMatch.label : foundStations[0];
+          document.getElementById("to").value = toMatch ? toMatch.label : foundStations[1];
+          filled.push("Stations");
+        }
+
+        // C. Extract Train Number & Name (e.g. "12559 / SHIV GANGA EXP")
+        const trainMatch = rawText.match(/\b(\d{5})\s*[\/\-]\s*([A-Z0-9\s\-]{3,35})/);
+        if (trainMatch) {
+          const cleanName = trainMatch[2].replace(/\s+(Quota|Class|Distance|Booking|Date).*/i, "").trim();
+          document.getElementById("train").value = `${trainMatch[1]} ${cleanName}`;
+          filled.push("Train");
+        }
+
+        // D. Extract Distance (e.g. "759 KM")
+        const distMatch = rawText.match(/(?:Distance\s*[:\-]?\s*)?(\d{2,4})\s*KM\b/i);
+        if (distMatch) {
+          document.getElementById("km").value = Number(distMatch[1]);
+          document.getElementById("kmHint").textContent = `Read directly from ticket PDF (${distMatch[1]} km)`;
+          filled.push("Distance");
+        } else {
+          autoCalculateDistance();
+        }
+
+        if (filled.length > 0) {
+          statusEl.textContent = `Auto-filled: ${filled.join(", ")}. Review below and click + Add Journey.`;
+        } else {
+          statusEl.textContent = "Could not detect ticket details — this PDF may be an image/scan instead of text.";
+        }
+      } catch (err) {
+        statusEl.textContent = "Error reading PDF. Please make sure it is an unlocked ticket PDF.";
+      }
+    });
 
     // Filter stations as you type
     function updateStationSuggestions(typedText) {
@@ -329,11 +443,19 @@
         .join("");
     }
 
-    // Find a station object by its label
+    // Find station by exact label OR by its (CODE) in parentheses
     function findStation(text) {
       if (!text) return null;
       const clean = text.trim().toLowerCase();
-      return allStations.find(s => s.label.toLowerCase() === clean);
+      const exact = allStations.find(s => s.label.toLowerCase() === clean);
+      if (exact) return exact;
+
+      const codeMatch = text.match(/\(([A-Za-z]{2,5})\)/);
+      if (codeMatch) {
+        const codeTag = `(${codeMatch[1].toLowerCase()})`;
+        return allStations.find(s => s.label.toLowerCase().endsWith(codeTag));
+      }
+      return null;
     }
 
     // Auto-calculate estimated rail distance (Haversine x 1.18 rail factor)
@@ -398,7 +520,6 @@
 
     const routeLayer = L.layerGroup().addTo(map);
 
-    // Draw all logged routes on the map
     function renderMap() {
       routeLayer.clearLayers();
       const plottedCoords = [];
@@ -552,6 +673,8 @@
       trips.push(newTrip);
       saveAndRender();
       this.reset();
+      document.getElementById("ticketPdf").value = "";
+      document.getElementById("pdfStatus").textContent = "Reads ticket locally on your device — never uploaded anywhere.";
       document.getElementById("kmHint").textContent = "Auto-estimated from station coordinates (you can edit it)";
     });
 
