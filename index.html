@@ -117,14 +117,87 @@
     }
     .hint { font-size: 0.77rem; color: #64748b; margin-top: 4px; }
 
-    /* Hotspots & Monthly Bars */
-    .list-item {
+    /* Frequent Activity Tabs & Clickable Rows */
+    .tab-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #0f223d;
+      color: white;
+    }
+    .clickable-item {
       display: flex;
       justify-content: space-between;
-      padding: 8px 0;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
       border-bottom: 1px solid #f1f5f9;
-      font-size: 0.93rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
     }
+    .clickable-item:hover {
+      background: #f1f5f9;
+    }
+    .item-main {
+      font-weight: 600;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+    .item-sub {
+      font-size: 0.77rem;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .item-right {
+      text-align: right;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .item-pct {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #1d4ed8;
+      background: #eff6ff;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .chevron {
+      color: #94a3b8;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .show-more-btn {
+      margin-top: 8px;
+      background: none;
+      border: none;
+      color: #1d4ed8;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    /* Monthly Bars */
     .bar-row { margin-bottom: 10px; }
     .bar-label { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; }
     .bar-track { background: #e2e8f0; height: 10px; border-radius: 6px; overflow: hidden; }
@@ -226,6 +299,131 @@
     .leg-date { color: #64748b; font-weight: 600; min-width: 84px; }
     .leg-train { color: #475569; font-size: 0.83rem; }
     .empty { color: #94a3b8; font-size: 0.9rem; padding: 12px 0; }
+
+    /* Deep-Dive Report Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 2000;
+    }
+    .modal-overlay.open {
+      display: flex;
+    }
+    .modal-box {
+      background: #ffffff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .modal-type {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1e40af;
+      margin-bottom: 6px;
+    }
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0f223d;
+    }
+    .modal-close {
+      background: #f1f5f9;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: #334155;
+      flex-shrink: 0;
+    }
+    .report-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .report-stat {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .report-stat-label {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+    .report-stat-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .report-stat-sub {
+      font-size: 0.74rem;
+      color: #475569;
+      margin-top: 3px;
+    }
+    .report-section-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #0f223d;
+      margin: 14px 0 8px;
+    }
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .report-chip {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      color: #1e293b;
+      cursor: pointer;
+    }
+    .report-chip:hover {
+      background: #e2e8f0;
+    }
+    .report-trip-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+    }
   </style>
 </head>
 <body>
@@ -330,7 +528,12 @@
     </div>
 
     <div class="card">
-      <h2>Hotspot Destinations</h2>
+      <h2>Frequent Activity <span style="font-size:0.78rem; font-weight:500; color:#64748b;">(Tap for report)</span></h2>
+      <div class="tab-row">
+        <button class="tab-btn active" data-tab="stations">Stations</button>
+        <button class="tab-btn" data-tab="routes">Tracks</button>
+        <button class="tab-btn" data-tab="trains">Trains</button>
+      </div>
       <div id="hotspotsList" class="empty">No journeys logged yet.</div>
 
       <h2 style="margin-top: 22px;">Monthly Distance (This Year)</h2>
@@ -359,6 +562,20 @@
     </div>
   </section>
 
+  <!-- Deep-Dive Report Modal -->
+  <div id="reportModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <span id="reportTypeBadge" class="modal-type">Report</span>
+          <div id="reportTitle" class="modal-title"></div>
+        </div>
+        <button class="modal-close" id="closeReportBtn" aria-label="Close">&times;</button>
+      </div>
+      <div id="reportBody"></div>
+    </div>
+  </div>
+
   <!-- =========================================
        PART 3: LOGIC (JAVASCRIPT) — How it works
        ========================================= -->
@@ -378,6 +595,8 @@
     ];
 
     let zoneChartInstance = null;
+    let activeFrequentTab = "stations";
+    let showAllFrequent = false;
 
     // 1. Load saved trips from browser storage
     let trips = JSON.parse(localStorage.getItem("railway_trips")) || [];
@@ -574,12 +793,32 @@
     }
 
     // =========================================
-    // SMART CHRONOLOGICAL AUTO-GROUPING ENGINE
+    // HELPERS & SMART AUTO-GROUPING ENGINE
     // =========================================
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function getStationKey(label) {
       if (!label) return "";
       const codeMatch = label.match(/\(([A-Za-z]{2,5})\)/);
       return codeMatch ? codeMatch[1].toUpperCase() : label.trim().toLowerCase();
+    }
+
+    function getTrainKey(trainText) {
+      if (!trainText || !trainText.trim()) return "";
+      const numMatch = trainText.match(/\b(\d{5})\b/);
+      return numMatch ? numMatch[1] : trainText.trim().toLowerCase();
+    }
+
+    function getCorridorKey(fromLabel, toLabel) {
+      const k1 = getStationKey(fromLabel);
+      const k2 = getStationKey(toLabel);
+      return k1 < k2 ? `${k1}::${k2}` : `${k2}::${k1}`;
     }
 
     function resolveZone(trip) {
@@ -632,6 +871,412 @@
         return { groupNumber: index + 1, color, legs, totalKm, chain, dateRange };
       });
     }
+
+    // =========================================
+    // FREQUENT ACTIVITY & DEEP-DIVE REPORTS
+    // =========================================
+    function buildFrequentStats() {
+      const stationMap = new Map();
+      const routeMap = new Map();
+      const trainMap = new Map();
+      const totalKmAll = trips.reduce((s, t) => s + (Number(t.km) || 0), 0);
+      const totalTripsAll = trips.length;
+
+      trips.forEach(trip => {
+        const km = Number(trip.km) || 0;
+        const fromKey = getStationKey(trip.from);
+        const toKey = getStationKey(trip.to);
+
+        // Stations (count both departures & arrivals)
+        if (fromKey) {
+          if (!stationMap.has(fromKey)) {
+            stationMap.set(fromKey, { key: fromKey, label: trip.from.trim(), departures: 0, arrivals: 0, km: 0, trips: [] });
+          }
+          const st = stationMap.get(fromKey);
+          st.departures++;
+          st.km += km;
+          st.trips.push(trip);
+        }
+
+        if (toKey) {
+          if (!stationMap.has(toKey)) {
+            stationMap.set(toKey, { key: toKey, label: trip.to.trim(), departures: 0, arrivals: 0, km: 0, trips: [] });
+          }
+          const st = stationMap.get(toKey);
+          st.arrivals++;
+          if (toKey !== fromKey) {
+            st.km += km;
+            st.trips.push(trip);
+          }
+        }
+
+        // Bidirectional Tracks / Routes
+        if (fromKey && toKey) {
+          const rKey = getCorridorKey(trip.from, trip.to);
+          if (!routeMap.has(rKey)) {
+            const firstIsFrom = fromKey <= toKey;
+            routeMap.set(rKey, {
+              key: rKey,
+              stationAKey: firstIsFrom ? fromKey : toKey,
+              stationBKey: firstIsFrom ? toKey : fromKey,
+              stationALabel: (firstIsFrom ? trip.from : trip.to).trim(),
+              stationBLabel: (firstIsFrom ? trip.to : trip.from).trim(),
+              dirAB: 0,
+              dirBA: 0,
+              km: 0,
+              trips: []
+            });
+          }
+          const rt = routeMap.get(rKey);
+          if (fromKey === rt.stationAKey) rt.dirAB++;
+          else rt.dirBA++;
+          rt.km += km;
+          rt.trips.push(trip);
+        }
+
+        // Trains
+        const tKey = getTrainKey(trip.train);
+        if (tKey) {
+          if (!trainMap.has(tKey)) {
+            trainMap.set(tKey, { key: tKey, label: trip.train.trim(), km: 0, trips: [] });
+          }
+          const tr = trainMap.get(tKey);
+          tr.km += km;
+          tr.trips.push(trip);
+        }
+      });
+
+      const stations = [...stationMap.values()].sort((a, b) => (b.departures + b.arrivals) - (a.departures + a.arrivals) || b.km - a.km);
+      const routes = [...routeMap.values()].sort((a, b) => b.trips.length - a.trips.length || b.km - a.km);
+      const trains = [...trainMap.values()].sort((a, b) => b.trips.length - a.trips.length || b.km - a.km);
+
+      return { stations, routes, trains, totalKmAll, totalTripsAll };
+    }
+
+    function renderFrequentActivity() {
+      const container = document.getElementById("hotspotsList");
+      if (trips.length === 0) {
+        container.innerHTML = `<div class="empty">No journeys logged yet.</div>`;
+        return;
+      }
+
+      const { stations, routes, trains, totalKmAll, totalTripsAll } = buildFrequentStats();
+      let items = [];
+
+      if (activeFrequentTab === "stations") {
+        items = stations.map(st => {
+          const visits = st.departures + st.arrivals;
+          const pct = Math.round((st.trips.length / totalTripsAll) * 100);
+          return {
+            type: "station",
+            key: st.key,
+            title: st.label,
+            sub: `${st.departures} dep • ${st.arrivals} arr • ${st.km.toLocaleString()} km`,
+            countText: `${visits} ${visits === 1 ? "visit" : "visits"}`,
+            pctText: `${pct}% trips`
+          };
+        });
+      } else if (activeFrequentTab === "routes") {
+        items = routes.map(rt => {
+          const runs = rt.trips.length;
+          const pct = totalKmAll > 0 ? Math.round((rt.km / totalKmAll) * 100) : 0;
+          return {
+            type: "route",
+            key: rt.key,
+            title: `${rt.stationALabel} ↔ ${rt.stationBLabel}`,
+            sub: `${rt.km.toLocaleString()} km • ${rt.dirAB}→ / ${rt.dirBA}←`,
+            countText: `${runs} ${runs === 1 ? "run" : "runs"}`,
+            pctText: `${pct}% km`
+          };
+        });
+      } else {
+        items = trains.map(tr => {
+          const rides = tr.trips.length;
+          const pct = Math.round((rides / totalTripsAll) * 100);
+          return {
+            type: "train",
+            key: tr.key,
+            title: tr.label,
+            sub: `${tr.km.toLocaleString()} km covered`,
+            countText: `${rides} ${rides === 1 ? "ride" : "rides"}`,
+            pctText: `${pct}% trips`
+          };
+        });
+      }
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="empty">No ${activeFrequentTab} recorded yet.</div>`;
+        return;
+      }
+
+      const visible = showAllFrequent ? items : items.slice(0, 5);
+      let html = visible.map(item => `
+        <div class="clickable-item" data-report-type="${item.type}" data-report-key="${escapeHtml(item.key)}">
+          <div>
+            <div class="item-main">${escapeHtml(item.title)}</div>
+            <div class="item-sub">${escapeHtml(item.sub)}</div>
+          </div>
+          <div class="item-right">
+            <div>
+              <div style="font-weight:700; font-size:0.86rem;">${item.countText}</div>
+              <span class="item-pct">${item.pctText}</span>
+            </div>
+            <span class="chevron">›</span>
+          </div>
+        </div>
+      `).join("");
+
+      if (items.length > 5) {
+        html += `<button class="show-more-btn" id="toggleShowAllBtn">${showAllFrequent ? "Show top 5" : `Show all ${items.length}`}</button>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    function openReport(type, key) {
+      const { stations, routes, trains, totalKmAll, totalTripsAll } = buildFrequentStats();
+      const modal = document.getElementById("reportModal");
+      const badgeEl = document.getElementById("reportTypeBadge");
+      const titleEl = document.getElementById("reportTitle");
+      const bodyEl = document.getElementById("reportBody");
+
+      let matchedTrips = [];
+      let statsHtml = "";
+      let breakdownHtml = "";
+
+      if (type === "station") {
+        const st = stations.find(s => s.key === key);
+        if (!st) return;
+
+        matchedTrips = [...st.trips].sort((a, b) => a.date.localeCompare(b.date));
+        const visits = st.departures + st.arrivals;
+        const tripPct = totalTripsAll > 0 ? ((st.trips.length / totalTripsAll) * 100).toFixed(1) : "0";
+        const kmPct = totalKmAll > 0 ? ((st.km / totalKmAll) * 100).toFixed(1) : "0";
+        const firstDate = matchedTrips[0].date;
+        const lastDate = matchedTrips[matchedTrips.length - 1].date;
+
+        badgeEl.textContent = "Station Report";
+        titleEl.textContent = st.label;
+
+        statsHtml = `
+          <div class="report-stats">
+            <div class="report-stat">
+              <div class="report-stat-label">Total Visits</div>
+              <div class="report-stat-val">${visits}</div>
+              <div class="report-stat-sub">${st.departures} departures • ${st.arrivals} arrivals</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Share of Journeys</div>
+              <div class="report-stat-val">${tripPct}%</div>
+              <div class="report-stat-sub">${st.trips.length} of ${totalTripsAll} total trips</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Connected Distance</div>
+              <div class="report-stat-val">${st.km.toLocaleString()} km</div>
+              <div class="report-stat-sub">${kmPct}% of total distance</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Visit Span</div>
+              <div class="report-stat-val" style="font-size:0.95rem;">${firstDate}</div>
+              <div class="report-stat-sub">${firstDate === lastDate ? "Single visit" : `Latest: ${lastDate}`}</div>
+            </div>
+          </div>
+        `;
+
+        // Connected stations & trains at this station
+        const peerMap = new Map();
+        const localTrains = new Map();
+        matchedTrips.forEach(t => {
+          const otherLabel = getStationKey(t.from) === key ? t.to.trim() : t.from.trim();
+          const otherKey = getStationKey(otherLabel);
+          if (otherKey && otherKey !== key) {
+            const prev = peerMap.get(otherKey) || { key: otherKey, label: otherLabel, count: 0 };
+            prev.count++;
+            peerMap.set(otherKey, prev);
+          }
+          const tk = getTrainKey(t.train);
+          if (tk) {
+            const prevT = localTrains.get(tk) || { key: tk, label: t.train.trim(), count: 0 };
+            prevT.count++;
+            localTrains.set(tk, prevT);
+          }
+        });
+
+        const peers = [...peerMap.values()].sort((a, b) => b.count - a.count);
+        const tList = [...localTrains.values()].sort((a, b) => b.count - a.count);
+
+        if (peers.length > 0) {
+          breakdownHtml += `<div class="report-section-title">Top Connected Stations</div><div class="chip-wrap">` +
+            peers.map(p => `<button class="report-chip" data-report-type="station" data-report-key="${escapeHtml(p.key)}">${escapeHtml(p.label)} (${p.count}×)</button>`).join("") +
+            `</div>`;
+        }
+        if (tList.length > 0) {
+          breakdownHtml += `<div class="report-section-title">Trains Taken Here</div><div class="chip-wrap">` +
+            tList.map(tr => `<button class="report-chip" data-report-type="train" data-report-key="${escapeHtml(tr.key)}">${escapeHtml(tr.label)} (${tr.count}×)</button>`).join("") +
+            `</div>`;
+        }
+      } else if (type === "route") {
+        const rt = routes.find(r => r.key === key);
+        if (!rt) return;
+
+        matchedTrips = [...rt.trips].sort((a, b) => a.date.localeCompare(b.date));
+        const tripPct = totalTripsAll > 0 ? ((rt.trips.length / totalTripsAll) * 100).toFixed(1) : "0";
+        const kmPct = totalKmAll > 0 ? ((rt.km / totalKmAll) * 100).toFixed(1) : "0";
+
+        const trainCounts = new Map();
+        matchedTrips.forEach(t => {
+          const tk = getTrainKey(t.train);
+          if (tk) {
+            const prev = trainCounts.get(tk) || { key: tk, label: t.train.trim(), count: 0 };
+            prev.count++;
+            trainCounts.set(tk, prev);
+          }
+        });
+        const sortedTrains = [...trainCounts.values()].sort((a, b) => b.count - a.count);
+        const topTrain = sortedTrains[0] ? sortedTrains[0].label : "—";
+
+        badgeEl.textContent = "Track / Route Report";
+        titleEl.textContent = `${rt.stationALabel} ↔ ${rt.stationBLabel}`;
+
+        statsHtml = `
+          <div class="report-stats">
+            <div class="report-stat">
+              <div class="report-stat-label">Total Runs</div>
+              <div class="report-stat-val">${rt.trips.length}</div>
+              <div class="report-stat-sub">${rt.dirAB}× forward • ${rt.dirBA}× return</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Share of Journeys</div>
+              <div class="report-stat-val">${tripPct}%</div>
+              <div class="report-stat-sub">${rt.trips.length} of ${totalTripsAll} total trips</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Distance on Track</div>
+              <div class="report-stat-val">${rt.km.toLocaleString()} km</div>
+              <div class="report-stat-sub">${kmPct}% of total distance</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Most Used Train</div>
+              <div class="report-stat-val" style="font-size:0.88rem; line-height:1.3;">${escapeHtml(topTrain)}</div>
+            </div>
+          </div>
+        `;
+
+        if (sortedTrains.length > 0) {
+          breakdownHtml += `<div class="report-section-title">Trains Taken on This Track</div><div class="chip-wrap">` +
+            sortedTrains.map(tr => `<button class="report-chip" data-report-type="train" data-report-key="${escapeHtml(tr.key)}">${escapeHtml(tr.label)} (${tr.count}×)</button>`).join("") +
+            `</div>`;
+        }
+      } else if (type === "train") {
+        const tr = trains.find(t => t.key === key);
+        if (!tr) return;
+
+        matchedTrips = [...tr.trips].sort((a, b) => a.date.localeCompare(b.date));
+        const tripPct = totalTripsAll > 0 ? ((tr.trips.length / totalTripsAll) * 100).toFixed(1) : "0";
+        const kmPct = totalKmAll > 0 ? ((tr.km / totalKmAll) * 100).toFixed(1) : "0";
+
+        const routeCounts = new Map();
+        matchedTrips.forEach(t => {
+          const rk = getCorridorKey(t.from, t.to);
+          const prev = routeCounts.get(rk) || { key: rk, label: `${t.from.trim()} ↔ ${t.to.trim()}`, count: 0 };
+          prev.count++;
+          routeCounts.set(rk, prev);
+        });
+        const sortedRoutes = [...routeCounts.values()].sort((a, b) => b.count - a.count);
+
+        badgeEl.textContent = "Train Report";
+        titleEl.textContent = tr.label;
+
+        statsHtml = `
+          <div class="report-stats">
+            <div class="report-stat">
+              <div class="report-stat-label">Times Boarded</div>
+              <div class="report-stat-val">${tr.trips.length}</div>
+              <div class="report-stat-sub">Avg ${Math.round(tr.km / tr.trips.length).toLocaleString()} km / ride</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Share of Journeys</div>
+              <div class="report-stat-val">${tripPct}%</div>
+              <div class="report-stat-sub">${tr.trips.length} of ${totalTripsAll} total trips</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Total Distance</div>
+              <div class="report-stat-val">${tr.km.toLocaleString()} km</div>
+              <div class="report-stat-sub">${kmPct}% of total distance</div>
+            </div>
+            <div class="report-stat">
+              <div class="report-stat-label">Ride Span</div>
+              <div class="report-stat-val" style="font-size:0.95rem;">${matchedTrips[0].date}</div>
+              <div class="report-stat-sub">${matchedTrips.length === 1 ? "Single ride" : `Latest: ${matchedTrips[matchedTrips.length - 1].date}`}</div>
+            </div>
+          </div>
+        `;
+
+        if (sortedRoutes.length > 0) {
+          breakdownHtml += `<div class="report-section-title">Tracks Covered by This Train</div><div class="chip-wrap">` +
+            sortedRoutes.map(r => `<button class="report-chip" data-report-type="route" data-report-key="${escapeHtml(r.key)}">${escapeHtml(r.label)} (${r.count}×)</button>`).join("") +
+            `</div>`;
+        }
+      }
+
+      const tripsHtml = `
+        <div class="report-section-title">Matching Journeys (${matchedTrips.length})</div>
+        ${matchedTrips.map(t => `
+          <div class="report-trip-row">
+            <div>
+              <span class="leg-date" style="margin-right:8px;">${t.date}</span>
+              <strong>${escapeHtml(t.from)}</strong> → <strong>${escapeHtml(t.to)}</strong>
+              ${t.train ? `<div class="item-sub">${escapeHtml(t.train)}</div>` : ""}
+            </div>
+            <strong>${Number(t.km).toLocaleString()} km</strong>
+          </div>
+        `).join("")}
+      `;
+
+      bodyEl.innerHTML = statsHtml + breakdownHtml + tripsHtml;
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeReport() {
+      const modal = document.getElementById("reportModal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    // Tab switching & click delegation for reports
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFrequentTab = btn.dataset.tab;
+        showAllFrequent = false;
+        renderFrequentActivity();
+      });
+    });
+
+    document.getElementById("hotspotsList").addEventListener("click", e => {
+      if (e.target.id === "toggleShowAllBtn") {
+        showAllFrequent = !showAllFrequent;
+        renderFrequentActivity();
+        return;
+      }
+      const row = e.target.closest("[data-report-type]");
+      if (row) openReport(row.dataset.reportType, row.dataset.reportKey);
+    });
+
+    document.getElementById("reportBody").addEventListener("click", e => {
+      const chip = e.target.closest("[data-report-type]");
+      if (chip) openReport(chip.dataset.reportType, chip.dataset.reportKey);
+    });
+
+    document.getElementById("closeReportBtn").addEventListener("click", closeReport);
+    document.getElementById("reportModal").addEventListener("click", e => {
+      if (e.target.id === "reportModal") closeReport();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeReport();
+    });
 
     // 1D. Ticket PDF Reader
     document.getElementById("ticketPdf").addEventListener("change", async function (e) {
@@ -844,7 +1489,7 @@
         legendItems.push(`
           <span class="legend-pill">
             <span class="color-dot" style="background:${color};"></span>
-            <strong>Trip ${group.groupNumber}:</strong> ${group.chain} (${group.dateRange})
+            <strong>Trip ${group.groupNumber}:</strong> ${escapeHtml(group.chain)} (${group.dateRange})
           </span>
         `);
 
@@ -866,8 +1511,8 @@
           const popupHtml = `
             <strong>${legLabel} (${zone})</strong><br>
             ${trip.date}<br>
-            <strong>${trip.from} → ${trip.to}</strong><br>
-            ${Number(trip.km).toLocaleString()} km${trip.train ? "<br>" + trip.train : ""}
+            <strong>${escapeHtml(trip.from)} → ${escapeHtml(trip.to)}</strong><br>
+            ${Number(trip.km).toLocaleString()} km${trip.train ? "<br>" + escapeHtml(trip.train) : ""}
           `;
 
           L.polyline(latLngs, {
@@ -899,7 +1544,7 @@
                 html: `<div class="step-badge" style="background:${color};">${stepCounter++}</div>`
               });
               L.marker(startPoint, { icon: startIcon })
-                .bindPopup(`<strong>Stop ${stepCounter - 1}:</strong> ${trip.from}<br>${trip.date}`)
+                .bindPopup(`<strong>Stop ${stepCounter - 1}:</strong> ${escapeHtml(trip.from)}<br>${trip.date}`)
                 .addTo(routeLayer);
             }
 
@@ -910,13 +1555,13 @@
               html: `<div class="step-badge" style="background:${color};">${stepCounter++}</div>`
             });
             L.marker(endPoint, { icon: endIcon })
-              .bindPopup(`<strong>Stop ${stepCounter - 1}:</strong> ${trip.to}<br>${trip.date}`)
+              .bindPopup(`<strong>Stop ${stepCounter - 1}:</strong> ${escapeHtml(trip.to)}<br>${trip.date}`)
               .addTo(routeLayer);
           } else {
             L.circleMarker(startPoint, { radius: 5, color: "#ffffff", weight: 2, fillColor: color, fillOpacity: 1 })
-              .bindPopup(`<strong>Start:</strong> ${trip.from}`).addTo(routeLayer);
+              .bindPopup(`<strong>Start:</strong> ${escapeHtml(trip.from)}`).addTo(routeLayer);
             L.circleMarker(endPoint, { radius: 6, color: "#0f172a", weight: 2, fillColor: color, fillOpacity: 1 })
-              .bindPopup(`<strong>Destination:</strong> ${trip.to}`).addTo(routeLayer);
+              .bindPopup(`<strong>Destination:</strong> ${escapeHtml(trip.to)}`).addTo(routeLayer);
           }
 
           latLngs.forEach(pt => plottedCoords.push(pt));
@@ -981,7 +1626,7 @@
       renderMap();
     }
 
-    // 4. Dashboard + Zone Chart + Chronological Log
+    // 4. Dashboard + Frequent Activity + Zone Chart + Chronological Log
     function renderDashboard() {
       const now = new Date();
       const currentYear = now.getFullYear();
@@ -990,7 +1635,6 @@
       let totalKm = 0;
       let monthKm = 0;
       let yearKm = 0;
-      const destinationCounts = {};
       const monthlyTotals = Array(12).fill(0);
       const zoneTotals = {};
 
@@ -1005,9 +1649,6 @@
           if (d.getMonth() === currentMonth) monthKm += km;
         }
 
-        const dest = trip.to.trim();
-        destinationCounts[dest] = (destinationCounts[dest] || 0) + 1;
-
         const zone = resolveZone(trip);
         zoneTotals[zone] = (zoneTotals[zone] || 0) + km;
       });
@@ -1017,19 +1658,8 @@
       document.getElementById("yearKm").textContent = `${yearKm.toLocaleString()} km`;
       document.getElementById("totalTrips").textContent = trips.length;
 
-      // Hotspots
-      const hotspotsEl = document.getElementById("hotspotsList");
-      const sortedDestinations = Object.entries(destinationCounts)
-        .sort((a, b) => b[1] - a[1]).slice(0, 5);
-
-      hotspotsEl.innerHTML = sortedDestinations.length === 0
-        ? `<div class="empty">No journeys logged yet.</div>`
-        : sortedDestinations.map(([station, count]) => `
-            <div class="list-item">
-              <span>${station}</span>
-              <strong>${count} ${count === 1 ? "visit" : "visits"}</strong>
-            </div>
-          `).join("");
+      // Frequent Activity (Stations / Tracks / Trains)
+      renderFrequentActivity();
 
       // Monthly Bar Chart
       const chartEl = document.getElementById("monthlyChart");
@@ -1072,7 +1702,7 @@
                 <div>
                   <div class="group-title">
                     <span class="color-dot" style="background:${group.color}; margin-right:6px;"></span>
-                    ${group.chain}
+                    ${escapeHtml(group.chain)}
                   </div>
                   <div class="group-meta">
                     Trip #${group.groupNumber} • ${group.dateRange} • <strong>${group.totalKm.toLocaleString()} km</strong>
@@ -1087,9 +1717,9 @@
                 <div class="leg-row">
                   <div class="leg-info">
                     <span class="leg-date">${leg.date}</span>
-                    <span>${isMulti ? `<strong>Leg ${i + 1}:</strong> ` : ""}<strong>${leg.from}</strong> → <strong>${leg.to}</strong></span>
+                    <span>${isMulti ? `<strong>Leg ${i + 1}:</strong> ` : ""}<strong>${escapeHtml(leg.from)}</strong> → <strong>${escapeHtml(leg.to)}</strong></span>
                     <span class="zone-pill">${resolveZone(leg)}</span>
-                    <span class="leg-train">${leg.train || "—"}</span>
+                    <span class="leg-train">${escapeHtml(leg.train || "—")}</span>
                     <strong>${Number(leg.km).toLocaleString()} km</strong>
                   </div>
                   <button class="btn btn-danger" onclick="deleteTrip(${leg.id})">Delete</button>
