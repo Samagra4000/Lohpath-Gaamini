@@ -208,13 +208,6 @@ async function loadStations() {
 }
 
 loadStations();
-    const datalist = document.getElementById("stationsList");
-      datalist.innerHTML = stations
-        .map(station => `<option value="${station}"></option>`)
-        .join("");
-    }
-
-    loadStations();
 
     // 2. Save trips to browser storage and redraw the screen
     function saveAndRender() {
