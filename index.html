@@ -23,9 +23,6 @@
   <!-- Chart.js Library (For Railway Zone Pie Chart) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
-  <!-- =========================================
-       PART 1: STYLING (CSS) — How it looks
-       ========================================= -->
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -73,9 +70,7 @@
       color: #ffffff;
       border-color: #0f223d;
     }
-    .moving-toggle input {
-      display: none;
-    }
+    .moving-toggle input { display: none; }
     .switch-track {
       width: 34px;
       height: 19px;
@@ -96,12 +91,8 @@
       transition: transform 0.2s ease;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
     }
-    .moving-toggle.active .switch-track {
-      background: #f97316;
-    }
-    .moving-toggle.active .switch-thumb {
-      transform: translateX(15px);
-    }
+    .moving-toggle.active .switch-track { background: #f97316; }
+    .moving-toggle.active .switch-thumb { transform: translateX(15px); }
 
     .header-actions {
       display: flex;
@@ -185,9 +176,7 @@
       display: none;
       margin-bottom: 26px;
     }
-    #companionView.open {
-      display: block;
-    }
+    #companionView.open { display: block; }
     .companion-banner {
       background: linear-gradient(135deg, #0f223d 0%, #1e3a5f 100%);
       color: #ffffff;
@@ -216,10 +205,24 @@
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.85rem;
+      padding: 12px 14px;
+      font-size: 0.87rem;
       color: #f8fafc;
       margin-top: 12px;
+      line-height: 1.5;
+    }
+    .live-progress-track {
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.2);
+      height: 7px;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .live-progress-fill {
+      background: #f97316;
+      height: 100%;
+      width: 0%;
+      transition: width 0.4s ease;
     }
 
     /* Single-Line Crossing Teaser */
@@ -237,9 +240,7 @@
       gap: 12px;
       transition: background 0.15s ease;
     }
-    .teaser-strip:hover {
-      background: #fef3c7;
-    }
+    .teaser-strip:hover { background: #fef3c7; }
     .teaser-line {
       font-size: 0.94rem;
       font-weight: 600;
@@ -311,10 +312,7 @@
     .cat-Culture { background: #f3e8ff; color: #6b21a8; }
     .cat-Places { background: #e0f2fe; color: #0369a1; }
 
-    .dispatch-source {
-      font-size: 0.74rem;
-      color: #64748b;
-    }
+    .dispatch-source { font-size: 0.74rem; color: #64748b; }
     .dispatch-hook {
       font-size: 0.98rem;
       font-weight: 700;
@@ -390,10 +388,7 @@
       color: #475569;
       cursor: pointer;
     }
-    .tab-btn.active {
-      background: #0f223d;
-      color: white;
-    }
+    .tab-btn.active { background: #0f223d; color: white; }
     .clickable-item {
       display: flex;
       justify-content: space-between;
@@ -406,19 +401,9 @@
       cursor: pointer;
       transition: background 0.15s ease;
     }
-    .clickable-item:hover {
-      background: #f1f5f9;
-    }
-    .item-main {
-      font-weight: 600;
-      color: #0f223d;
-      line-height: 1.3;
-    }
-    .item-sub {
-      font-size: 0.77rem;
-      color: #64748b;
-      margin-top: 2px;
-    }
+    .clickable-item:hover { background: #f1f5f9; }
+    .item-main { font-weight: 600; color: #0f223d; line-height: 1.3; }
+    .item-sub { font-size: 0.77rem; color: #64748b; margin-top: 2px; }
     .item-right {
       text-align: right;
       white-space: nowrap;
@@ -434,11 +419,7 @@
       padding: 2px 7px;
       border-radius: 999px;
     }
-    .chevron {
-      color: #94a3b8;
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
+    .chevron { color: #94a3b8; font-size: 1.05rem; font-weight: 700; }
     .show-more-btn {
       margin-top: 8px;
       background: none;
@@ -457,11 +438,7 @@
     .bar-fill { background: #0f223d; height: 100%; border-radius: 6px; }
 
     /* Pie Chart */
-    .chart-wrap {
-      position: relative;
-      max-width: 300px;
-      margin: 8px auto 0;
-    }
+    .chart-wrap { position: relative; max-width: 300px; margin: 8px auto 0; }
 
     /* Map Header, Legend & Markers */
     .map-header {
@@ -500,9 +477,7 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .legend-pill:hover {
-      background: #e2e8f0;
-    }
+    .legend-pill:hover { background: #e2e8f0; }
     .legend-pill.active {
       background: #0f223d;
       color: #ffffff;
@@ -539,9 +514,7 @@
       background: #ffffff;
       transition: box-shadow 0.15s ease, border-color 0.15s ease;
     }
-    .trip-group.focused {
-      box-shadow: 0 0 0 2px #0f223d;
-    }
+    .trip-group.focused { box-shadow: 0 0 0 2px #0f223d; }
     .group-header {
       display: flex;
       justify-content: space-between;
@@ -583,9 +556,7 @@
       color: #92400e;
       cursor: pointer;
     }
-    .line-pill:hover {
-      background: #fde68a;
-    }
+    .line-pill:hover { background: #fde68a; }
     .leg-row {
       display: flex;
       justify-content: space-between;
@@ -614,9 +585,7 @@
       padding: 16px;
       z-index: 2000;
     }
-    .modal-overlay.open {
-      display: flex;
-    }
+    .modal-overlay.open { display: flex; }
     .modal-box {
       background: #ffffff;
       border-radius: 14px;
@@ -648,11 +617,7 @@
       color: #1e40af;
       margin-bottom: 6px;
     }
-    .modal-title {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: #0f223d;
-    }
+    .modal-title { font-size: 1.25rem; font-weight: 700; color: #0f223d; }
     .modal-close {
       background: #f1f5f9;
       border: none;
@@ -676,33 +641,16 @@
       border-radius: 10px;
       padding: 12px;
     }
-    .report-stat-label {
-      font-size: 0.75rem;
-      color: #64748b;
-      margin-bottom: 4px;
-    }
-    .report-stat-val {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: #0f172a;
-    }
-    .report-stat-sub {
-      font-size: 0.74rem;
-      color: #475569;
-      margin-top: 3px;
-    }
+    .report-stat-label { font-size: 0.75rem; color: #64748b; margin-bottom: 4px; }
+    .report-stat-val { font-size: 1.15rem; font-weight: 700; color: #0f172a; }
+    .report-stat-sub { font-size: 0.74rem; color: #475569; margin-top: 3px; }
     .report-section-title {
       font-size: 0.9rem;
       font-weight: 700;
       color: #0f223d;
       margin: 14px 0 8px;
     }
-    .chip-wrap {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .report-chip {
       background: #f1f5f9;
       border: 1px solid #cbd5e1;
@@ -712,9 +660,7 @@
       color: #1e293b;
       cursor: pointer;
     }
-    .report-chip:hover {
-      background: #e2e8f0;
-    }
+    .report-chip:hover { background: #e2e8f0; }
     .report-trip-row {
       display: flex;
       justify-content: space-between;
@@ -731,9 +677,6 @@
 </head>
 <body>
 
-  <!-- =========================================
-       PART 2: STRUCTURE (HTML) — What is on the page
-       ========================================= -->
   <header>
     <div class="brand-row">
       <h1>RaiLog</h1>
@@ -753,13 +696,13 @@
   </header>
 
   <!-- =========================================
-       PHASE 2: COMPANION MODE (CURRENTLY MOVING)
+       COMPANION MODE (CURRENTLY MOVING)
        ========================================= -->
   <section id="companionView">
-    <!-- Quick Board Form (shown when no trip is active yet) -->
+    <!-- Board Form (Required to start On-Board Companion) -->
     <div class="card" id="boardTripCard" style="margin-bottom: 18px;">
       <h2>Board a Journey</h2>
-      <p class="hint" style="margin-bottom: 12px;">Tell RaiLog your route to unlock historical dispatches along your corridor—or skip straight to exploring outside your window.</p>
+      <p class="hint" style="margin-bottom: 12px;">Enter your route to track live progress along the line and receive historical dispatches as you cross them.</p>
       <form id="boardForm">
         <div class="two-col" style="margin-bottom:0; gap:12px;">
           <div>
@@ -775,9 +718,8 @@
           <label for="boardTrain">Train Name / Number (Optional)</label>
           <input type="text" id="boardTrain" list="trainsList" placeholder="e.g. 12560 Shiv Ganga Express" />
         </div>
-        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        <div>
           <button type="submit" class="btn btn-primary">Start On-Board Companion</button>
-          <button type="button" class="btn btn-outline" id="freeExploreBtn">Just Explore Outside (No Trip)</button>
         </div>
       </form>
     </div>
@@ -787,31 +729,34 @@
       <div class="companion-banner">
         <div class="companion-meta-row">
           <div>
-            <h2 id="activeTripTitle">Exploring Outside the Window</h2>
-            <div class="companion-sub" id="activeTripSub">Tap Check Outside whenever curiosity hits.</div>
+            <h2 id="activeTripTitle"></h2>
+            <div class="companion-sub" id="activeTripSub"></div>
           </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
-            <button class="btn btn-accent" id="checkOutsideBtn">Check Outside (GPS + Wiki)</button>
-            <button class="btn btn-outline" id="endTripBtn" style="display:none;">End &amp; Save Journey</button>
+            <button class="btn btn-accent" id="exploreBtn">Explore</button>
+            <button class="btn btn-outline" id="endTripBtn">End &amp; Save Journey</button>
             <button class="btn btn-secondary" id="discardActiveBtn">Reset</button>
           </div>
         </div>
         <div class="radar-status" id="radarStatus">
-          Ready. Tap <strong>Check Outside</strong> for nearby landmarks, or tap the dispatch line below to unfold corridor history.
+          Acquiring live GPS position along your route...
+        </div>
+        <div class="live-progress-track">
+          <div class="live-progress-fill" id="liveProgressFill"></div>
         </div>
       </div>
 
-      <!-- Single-Line Crossing Teaser -->
+      <!-- Single-Line Crossing Teaser (Only appears when you physically reach a historical zone) -->
       <div id="crossingTeaser" class="teaser-strip" style="display:none;">
         <div class="teaser-line" id="teaserText"></div>
-        <div class="teaser-cta" id="teaserCta">Explore all facts ›</div>
+        <div class="teaser-cta" id="teaserCta">Explore ›</div>
       </div>
 
       <div class="two-col">
-        <!-- Curiosity Dispatches Column (Hidden until teaser is tapped) -->
+        <!-- Explore Panel (Hidden until Explore or Teaser is clicked) -->
         <div class="card" id="dispatchesCard" style="display:none;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-            <h2 style="margin-bottom:0;">Curiosity Dispatches</h2>
+            <h2 style="margin-bottom:0;">Explore Route &amp; Nearby</h2>
             <button class="btn btn-secondary btn-sm" id="closeDispatchesBtn">Hide</button>
           </div>
           <div class="filter-pills" id="dispatchFilters">
@@ -824,7 +769,7 @@
             <button class="filter-pill" data-cat="Culture">Culture</button>
           </div>
           <div id="dispatchesFeed">
-            <div class="empty">Loading historical dispatches...</div>
+            <div class="empty">Tap Explore to load nearby landmarks and route history.</div>
           </div>
         </div>
 
@@ -847,10 +792,9 @@
   </section>
 
   <!-- =========================================
-       PHASE 1: ARCHIVE VIEW (DEFAULT)
+       ARCHIVE VIEW (DEFAULT)
        ========================================= -->
   <div id="archiveView">
-    <!-- Summary Stat Cards -->
     <section class="stats-grid">
       <div class="card">
         <div class="stat-label">Total Distance</div>
@@ -870,12 +814,9 @@
       </div>
     </section>
 
-    <!-- Add Journey Form + Insights -->
     <section class="two-col">
       <div class="card">
         <h2>Log a New Journey</h2>
-
-        <!-- Ticket PDF Auto-Fill -->
         <div class="pdf-box">
           <label for="ticketPdf">Auto-fill from Ticket PDF (IRCTC)</label>
           <input type="file" id="ticketPdf" accept="application/pdf" />
@@ -953,7 +894,6 @@
       </div>
     </section>
 
-    <!-- Interactive Map -->
     <section class="card" id="mapSection" style="margin-bottom: 22px;">
       <div class="map-header">
         <h2>
@@ -967,7 +907,6 @@
       <div id="mapLegend" class="map-legend"></div>
     </section>
 
-    <!-- Chronological Grouped Journey Log -->
     <section class="card">
       <h2>Journey History (Chronological • Auto-Grouped)</h2>
       <div id="tripLogContainer" class="log-list">
@@ -979,7 +918,6 @@
   <datalist id="stationsList"></datalist>
   <datalist id="trainsList"></datalist>
 
-  <!-- Deep-Dive Report Modal -->
   <div id="reportModal" class="modal-overlay" aria-hidden="true">
     <div class="modal-box" role="dialog" aria-modal="true">
       <div class="modal-header">
@@ -993,11 +931,7 @@
     </div>
   </div>
 
-  <!-- =========================================
-       PART 3: LOGIC (JAVASCRIPT) — How it works
-       ========================================= -->
   <script>
-    // Configure PDF.js worker
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
     const ROUTE_COLORS = [
@@ -1011,9 +945,6 @@
       "#14b8a6", "#f43f5e", "#a855f7", "#0ea5e9", "#d97706"
     ];
 
-    // =========================================
-    // OFFICIAL HDN CORRIDORS & MAJOR REGIONAL LINES
-    // =========================================
     const RAIL_CORRIDORS = [
       {
         id: "HDN-1-GC",
@@ -1161,18 +1092,24 @@
     let showAllFrequent = false;
     let focusedGroupNumber = null;
 
-    // Phase 2 Companion State
+    // Companion State
     let curatedDispatches = [];
     let liveWikiDispatches = [];
     let activeDispatchCat = "All";
     let lastKnownStation = "";
     let lastGpsCoord = null; // [lon, lat]
-    let activeJourney = JSON.parse(localStorage.getItem("railog_active_journey")) || null;
+    let lastSpeedKmh = null;
+    let gpsWatchId = null;
 
-    // 1. Load saved trips from browser storage
+    // Clear legacy "explore" mode if stored previously
+    let activeJourney = JSON.parse(localStorage.getItem("railog_active_journey")) || null;
+    if (activeJourney && (!activeJourney.from || !activeJourney.to)) {
+      activeJourney = null;
+      localStorage.removeItem("railog_active_journey");
+    }
+
     let trips = JSON.parse(localStorage.getItem("railway_trips")) || [];
 
-    // 1B. Updated modern stations
     const modernStations = [
       { label: "New Delhi (NDLS)", zone: "NR", coords: [77.2219, 28.6429] },
       { label: "Varanasi Jn (BSB)", zone: "NR", coords: [82.9869, 25.3268] },
@@ -1195,19 +1132,7 @@
         if (!res.ok) throw new Error("Missing dispatches.json");
         curatedDispatches = await res.json();
       } catch (err) {
-        curatedDispatches = [
-          {
-            id: "sadak-e-azam",
-            category: "Trade",
-            title: "Sher Shah Suri's Sadak-e-Azam",
-            hook: "You are running parallel to Sher Shah Suri's 16th-century highway—laid directly over the 2,500-year-old Uttarapatha.",
-            detail: "Upload dispatches.json to your repo to unlock all 24 curated regional and corridor dispatches.",
-            corridors: ["HDN-1-GC", "HDN-1-ML"],
-            point: [80.35, 26.45],
-            radiusKm: 260,
-            wiki: "https://en.wikipedia.org/wiki/Grand_Trunk_Road"
-          }
-        ];
+        curatedDispatches = [];
       }
       renderCompanion();
     }
@@ -1242,7 +1167,6 @@
       }
     }
 
-    // 1C. Trains list + track geometry storage
     let allTrains = [
       { number: "22436", label: "22436 New Delhi - Varanasi Vande Bharat", coords: null },
       { number: "22435", label: "22435 Varanasi - New Delhi Vande Bharat", coords: null },
@@ -1284,9 +1208,7 @@
 
             const entry = { number: num, label: `${num} ${f.properties.name}`, coords };
             loadedTrains.push(entry);
-            if (coords && coords.length >= 2) {
-              trainByNumber.set(num, coords);
-            }
+            if (coords && coords.length >= 2) trainByNumber.set(num, coords);
           }
         });
 
@@ -1470,7 +1392,7 @@
     }
 
     // =========================================
-    // PHASE 2.5: COMPANION MODE & CURIOSITY ENGINE
+    // LIVE ROUTE TRACKER & LOCATION-TRIGGERED FACTS
     // =========================================
     function saveActiveJourney() {
       if (activeJourney) {
@@ -1478,6 +1400,320 @@
       } else {
         localStorage.removeItem("railog_active_journey");
       }
+    }
+
+    function stopLiveTracking() {
+      if (gpsWatchId !== null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+    }
+
+    function startLiveTracking() {
+      if (!activeJourney || !navigator.geolocation) return;
+      stopLiveTracking();
+
+      const statusEl = document.getElementById("radarStatus");
+      statusEl.textContent = "Acquiring live GPS position along your route...";
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        pos => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          lastGpsCoord = [lon, lat];
+          // pos.coords.speed is in m/s; convert to km/h if valid
+          lastSpeedKmh = (pos.coords.speed && pos.coords.speed > 2)
+            ? Math.round(pos.coords.speed * 3.6)
+            : null;
+
+          updateLiveRouteStatus();
+          updateCrossingTeaser();
+        },
+        err => {
+          statusEl.textContent = "Waiting for GPS lock (make sure location is enabled).";
+        },
+        { enableHighAccuracy: true, maximumAge: 15000, timeout: 15000 }
+      );
+    }
+
+    function getActiveRouteCoords() {
+      if (!activeJourney) return null;
+      const fromSt = findStation(activeJourney.from);
+      const toSt = findStation(activeJourney.to);
+      if (!fromSt || !toSt || !fromSt.coords || !toSt.coords) return null;
+      return findRailRoute(fromSt.coords, toSt.coords, activeJourney.train).coords;
+    }
+
+    function findNearestStation(lon, lat) {
+      let best = null;
+      let bestDist = Infinity;
+      for (const st of allStations) {
+        if (!st.coords) continue;
+        const d = haversineKm(lon, lat, st.coords[0], st.coords[1]);
+        if (d < bestDist) { bestDist = d; best = st; }
+      }
+      return best ? { station: best, distKm: bestDist } : null;
+    }
+
+    function updateLiveRouteStatus() {
+      const statusEl = document.getElementById("radarStatus");
+      const barFill = document.getElementById("liveProgressFill");
+      if (!lastGpsCoord || !activeJourney) return;
+
+      const [lon, lat] = lastGpsCoord;
+      const nearest = findNearestStation(lon, lat);
+      if (nearest) lastKnownStation = nearest.station.label;
+
+      const coords = getActiveRouteCoords();
+      if (!coords || coords.length < 2) {
+        statusEl.innerHTML = nearest
+          ? `Currently near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km away)`
+          : `GPS locked (${lat.toFixed(3)}, ${lon.toFixed(3)})`;
+        return;
+      }
+
+      // Snap GPS to nearest vertex along route
+      let closestIdx = 0;
+      let minVertDist = Infinity;
+      for (let i = 0; i < coords.length; i++) {
+        const d = haversineKm(lon, lat, coords[i][0], coords[i][1]);
+        if (d < minVertDist) { minVertDist = d; closestIdx = i; }
+      }
+
+      const totalKm = pathLengthKm(coords);
+      const coveredKm = pathLengthKm(coords.slice(0, closestIdx + 1));
+      const remainingKm = Math.max(0, totalKm - coveredKm);
+      const pct = totalKm > 0 ? Math.min(100, Math.max(0, Math.round((coveredKm / totalKm) * 100))) : 0;
+      barFill.style.width = `${pct}%`;
+
+      // Find next upcoming station ahead on the route (at least 2 km ahead)
+      const destCoord = coords[coords.length - 1];
+      const distToDestFromMe = haversineKm(lon, lat, destCoord[0], destCoord[1]);
+      let nextSt = null;
+      let nextStDist = Infinity;
+
+      for (const st of allStations) {
+        if (!st.coords) continue;
+        const dFromMe = haversineKm(lon, lat, st.coords[0], st.coords[1]);
+        if (dFromMe < 2 || dFromMe > 80) continue;
+        const dStToDest = haversineKm(st.coords[0], st.coords[1], destCoord[0], destCoord[1]);
+        // Must be closer to destination than we currently are, and near the track
+        if (dStToDest < distToDestFromMe - 1 && distToCorridorKm(st.coords, coords) <= 6) {
+          if (dFromMe < nextStDist) {
+            nextStDist = dFromMe;
+            nextSt = st;
+          }
+        }
+      }
+
+      const assumedSpeed = lastSpeedKmh || 65; // km/h fallback when GPS speed isn't reported
+      let nextLine = "";
+      if (nextSt) {
+        const etaMin = Math.max(1, Math.round((nextStDist / assumedSpeed) * 60));
+        nextLine = `Reaching <strong>${escapeHtml(nextSt.label)}</strong> in ~<strong>${etaMin} min</strong> (${nextStDist.toFixed(1)} km)`;
+      } else {
+        const destEtaMin = Math.max(1, Math.round((remainingKm / assumedSpeed) * 60));
+        nextLine = `<strong>${Math.round(remainingKm)} km</strong> remaining to ${escapeHtml(activeJourney.to)} (~${destEtaMin} min)`;
+      }
+
+      const nearLine = nearest
+        ? `Passing near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km)`
+        : "";
+      const speedBadge = lastSpeedKmh ? ` • ${lastSpeedKmh} km/h` : "";
+
+      statusEl.innerHTML = `${nextLine}<br><span style="opacity:0.85; font-size:0.8rem;">${nearLine} • ${Math.round(coveredKm)} / ${Math.round(totalKm)} km (${pct}%)${speedBadge}</span>`;
+    }
+
+    // ONLY returns dispatches that you are PHYSICALLY inside right now via GPS
+    function getCurrentlyCrossingDispatches() {
+      if (!lastGpsCoord || curatedDispatches.length === 0) return [];
+      const [lon, lat] = lastGpsCoord;
+      const routeCoords = getActiveRouteCoords();
+      const routeCorridorId = activeJourney ? classifyCorridor(activeJourney).id : null;
+
+      const matches = [];
+      curatedDispatches.forEach(d => {
+        if (!d.point) return;
+        const dist = haversineKm(lon, lat, d.point[0], d.point[1]);
+        const radius = d.radiusKm || 80;
+        if (dist <= radius) {
+          // Ensure it belongs to this route/corridor if route is known
+          const onCorridor = !routeCorridorId || (Array.isArray(d.corridors) && d.corridors.includes(routeCorridorId));
+          const nearTrack = !routeCoords || distToCorridorKm(d.point, routeCoords) <= 95;
+          if (onCorridor || nearTrack) {
+            matches.push({ ...d, sourceLabel: `Crossing now (~${Math.round(dist)} km)`, dist, isWiki: false });
+          }
+        }
+      });
+
+      return matches.sort((a, b) => a.dist - b.dist);
+    }
+
+    // Returns ALL dispatches along the entire boarded route (ONLY shown when Explore is clicked)
+    function getAllRouteDispatches() {
+      if (!activeJourney || curatedDispatches.length === 0) return [];
+      const routeCoords = getActiveRouteCoords();
+      const routeCorridorId = classifyCorridor(activeJourney).id;
+
+      const matches = [];
+      curatedDispatches.forEach(d => {
+        let matched = false;
+        let reason = "";
+        let priority = 200;
+
+        if (lastGpsCoord && d.point) {
+          const dist = haversineKm(lastGpsCoord[0], lastGpsCoord[1], d.point[0], d.point[1]);
+          if (dist <= (d.radiusKm || 80)) {
+            matched = true;
+            reason = `Crossing now (~${Math.round(dist)} km)`;
+            priority = dist;
+          }
+        }
+
+        if (!matched && routeCorridorId && Array.isArray(d.corridors) && d.corridors.includes(routeCorridorId)) {
+          matched = true;
+          reason = "Along your route";
+          priority = 200;
+        }
+
+        if (!matched && routeCoords && d.point) {
+          const minD = distToCorridorKm(d.point, routeCoords);
+          if (minD <= 95) {
+            matched = true;
+            reason = "Along your track";
+            priority = 150 + minD;
+          }
+        }
+
+        if (matched) matches.push({ ...d, sourceLabel: reason, priority, isWiki: false });
+      });
+
+      return matches.sort((a, b) => a.priority - b.priority);
+    }
+
+    function updateCrossingTeaser() {
+      const teaserEl = document.getElementById("crossingTeaser");
+      const teaserText = document.getElementById("teaserText");
+      const teaserCta = document.getElementById("teaserCta");
+
+      const crossingNow = getCurrentlyCrossingDispatches();
+      if (crossingNow.length > 0) {
+        teaserEl.style.display = "flex";
+        teaserText.textContent = crossingNow[0].hook;
+        teaserCta.textContent = "Explore ›";
+      } else {
+        teaserEl.style.display = "none";
+      }
+    }
+
+    function isNoiseArticle(title, extract) {
+      const t = title || "";
+      const text = `${t} ${extract || ""}`;
+      if (/\b(school|college|university|institute|academy|hospital|clinic|metro station|assembly constituency|lok sabha|ward|fire|bombing|murder|attack|crash|riot|protest|eparchy|archeparchy|diocese)\b/i.test(t)) return true;
+      if (/\b(residential colony|commercial complex|senior secondary|legislative assembly constituency|budget hotel)\b/i.test(text)) return true;
+      return false;
+    }
+
+    function classifyWikiCategory(title, extract) {
+      const t = title || "";
+      const full = `${t} ${extract || ""}`;
+
+      if (/\b(railway|junction|viaduct|locomotive|rail bridge|railways)\b/i.test(t)) return "Railways";
+      if (/\b(temple|mandir|masjid|mosque|gurudwara|church|shrine|museum|park|garden|zoo|monument|memorial|tomb|mausoleum|fort|qila|palace|mahal|ghat|bazaar|baoli|stepwell|observatory|planetarium|gate|minar|tower|ashram|stupa|caves|place|bhavan|bhawan|sabha|house|circle|chowk)\b/i.test(t)) return "Places";
+      if (/\b(river|hill|hills|plateau|lake|dam|waterfall|forest|mountain|valley|pass|doab|canal|wildlife|sanctuary|national park|ridge)\b/i.test(t)) return "Terrain";
+      if (/\b(battle|dynasty|empire|kingdom|sultanate|rebellion|siege)\b/i.test(t)) return "Kings";
+      if (/\b(grand trunk|silk road|silk route|dakshinapatha|uttarapatha|port|expressway|corridor)\b/i.test(t)) return "Trade";
+
+      if (/\b(tourist attraction|heritage site|unesco|pilgrimage|place of worship|monument|museum|public park|fortress|landmark|war memorial)\b/i.test(full)) return "Places";
+      if (/\b(railway station|railway line|locomotive|indian railways)\b/i.test(full)) return "Railways";
+      if (/\b(battle|kingdom|empire|dynasty|sultan|mughal|maharaja|nawab|british raj)\b/i.test(full)) return "Kings";
+      if (/\b(river|plateau|mountain range|wildlife sanctuary|watershed|tributary)\b/i.test(full)) return "Terrain";
+      if (/\b(trade route|caravan|sarai|historic road|grand trunk|commercial hub|financial centre)\b/i.test(full)) return "Trade";
+
+      return "Culture";
+    }
+
+    async function fetchNearbyWikipedia() {
+      if (!lastGpsCoord) return;
+      const [lon, lat] = lastGpsCoord;
+      try {
+        const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&prop=extracts|coordinates|info&inprop=url&exintro=1&explaintext=1&exsentences=3&ggscoord=${lat}|${lon}&ggsradius=10000&ggslimit=50&format=json&origin=*`;
+        const res = await fetch(wikiUrl);
+        const data = await res.json();
+        const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
+
+        liveWikiDispatches = pages
+          .filter(p => p.extract && p.extract.trim().length > 80 && !isNoiseArticle(p.title, p.extract))
+          .map(p => {
+            const pCoord = p.coordinates && p.coordinates[0] ? p.coordinates[0] : null;
+            const dist = pCoord ? haversineKm(lon, lat, pCoord.lon, pCoord.lat) : null;
+            return {
+              id: `wiki-${p.pageid}`,
+              category: classifyWikiCategory(p.title, p.extract),
+              title: p.title,
+              hook: `${p.title}${dist !== null ? ` — ${dist.toFixed(1)} km from you` : ""}`,
+              detail: p.extract.trim(),
+              wiki: p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`,
+              isWiki: true,
+              distKm: dist,
+              notability: p.length || 0
+            };
+          })
+          .sort((a, b) => b.notability - a.notability)
+          .slice(0, 15);
+      } catch (err) {
+        // Offline — curated route dispatches still render
+      }
+    }
+
+    async function openExplorePanel() {
+      const card = document.getElementById("dispatchesCard");
+      const feed = document.getElementById("dispatchesFeed");
+      card.style.display = "block";
+      feed.innerHTML = `<div class="empty">Loading nearby landmarks &amp; route history...</div>`;
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      if (lastGpsCoord) {
+        await fetchNearbyWikipedia();
+      }
+      renderDispatches();
+    }
+
+    function renderDispatches() {
+      const feed = document.getElementById("dispatchesFeed");
+      const routeCurated = getAllRouteDispatches();
+      const combined = [...liveWikiDispatches, ...routeCurated];
+
+      const filtered = activeDispatchCat === "All"
+        ? combined
+        : combined.filter(item => item.category === activeDispatchCat);
+
+      if (filtered.length === 0) {
+        feed.innerHTML = `<div class="empty">No ${activeDispatchCat} facts found for this stretch yet.</div>`;
+        return;
+      }
+
+      const pinnedIds = new Set((activeJourney && activeJourney.pins ? activeJourney.pins : []).map(p => p.id));
+
+      feed.innerHTML = filtered.map(item => {
+        const isPinned = pinnedIds.has(item.id);
+        return `
+          <div class="dispatch-card ${item.isWiki ? "wiki-card" : ""}">
+            <div class="dispatch-top">
+              <span class="cat-tag cat-${escapeHtml(item.category)}">${escapeHtml(item.category)}</span>
+              <span class="dispatch-source">${escapeHtml(item.isWiki ? "Live Wikipedia" : (item.sourceLabel || "Route Dispatch"))}</span>
+            </div>
+            <div class="dispatch-hook">${escapeHtml(item.hook)}</div>
+            <div class="dispatch-detail">${escapeHtml(item.detail)}</div>
+            <div class="dispatch-actions">
+              ${item.wiki ? `<a class="wiki-link" href="${escapeHtml(item.wiki)}" target="_blank" rel="noopener">Read on Wikipedia ↗</a>` : `<span></span>`}
+              <button class="btn ${isPinned ? "btn-secondary" : "btn-outline"} btn-sm" data-pin-id="${escapeHtml(item.id)}">
+                ${isPinned ? "Pinned ✓" : "Pin to Journey"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function setMovingMode(isMoving) {
@@ -1493,7 +1729,9 @@
 
       if (isMoving) {
         renderCompanion();
+        if (activeJourney) startLiveTracking();
       } else {
+        stopLiveTracking();
         setTimeout(() => map.invalidateSize(), 60);
       }
     }
@@ -1511,6 +1749,7 @@
       const from = document.getElementById("boardFrom").value.trim();
       const to = document.getElementById("boardTo").value.trim();
       const train = document.getElementById("boardTrain").value.trim();
+      if (!from || !to) return;
 
       activeJourney = {
         mode: "trip",
@@ -1524,40 +1763,35 @@
       saveActiveJourney();
       liveWikiDispatches = [];
       document.getElementById("dispatchesCard").style.display = "none";
+      document.getElementById("crossingTeaser").style.display = "none";
       renderCompanion();
+      startLiveTracking();
     });
 
-    document.getElementById("freeExploreBtn").addEventListener("click", () => {
-      activeJourney = {
-        mode: "explore",
-        date: new Date().toISOString().slice(0, 10),
-        from: "",
-        to: "",
-        train: "",
-        notes: [],
-        pins: []
-      };
-      saveActiveJourney();
-      liveWikiDispatches = [];
+    document.getElementById("exploreBtn").addEventListener("click", openExplorePanel);
+    document.getElementById("crossingTeaser").addEventListener("click", openExplorePanel);
+
+    document.getElementById("closeDispatchesBtn").addEventListener("click", () => {
       document.getElementById("dispatchesCard").style.display = "none";
-      renderCompanion();
     });
 
     document.getElementById("discardActiveBtn").addEventListener("click", () => {
       if (activeJourney && (activeJourney.notes.length > 0 || activeJourney.pins.length > 0)) {
         if (!confirm("Reset active companion? Unsaved notes and pins will be cleared.")) return;
       }
+      stopLiveTracking();
       activeJourney = null;
       liveWikiDispatches = [];
       lastKnownStation = "";
       lastGpsCoord = null;
       document.getElementById("dispatchesCard").style.display = "none";
+      document.getElementById("crossingTeaser").style.display = "none";
       saveActiveJourney();
       renderCompanion();
     });
 
     document.getElementById("endTripBtn").addEventListener("click", () => {
-      if (!activeJourney || activeJourney.mode !== "trip") return;
+      if (!activeJourney) return;
       const fromSt = findStation(activeJourney.from);
       const toSt = findStation(activeJourney.to);
       let km = 100;
@@ -1580,257 +1814,13 @@
         pins: activeJourney.pins || []
       };
 
+      stopLiveTracking();
       trips.push(newTrip);
       activeJourney = null;
       liveWikiDispatches = [];
       saveActiveJourney();
       saveAndRender();
       setMovingMode(false);
-    });
-
-    function findNearestStation(lon, lat) {
-      let best = null;
-      let bestDist = Infinity;
-      for (const st of allStations) {
-        if (!st.coords) continue;
-        const d = haversineKm(lon, lat, st.coords[0], st.coords[1]);
-        if (d < bestDist) {
-          bestDist = d;
-          best = st;
-        }
-      }
-      return best ? { station: best, distKm: bestDist } : null;
-    }
-
-    function isNoiseArticle(title, extract) {
-      const t = title || "";
-      const text = `${t} ${extract || ""}`;
-      if (/\b(school|college|university|institute|academy|hospital|clinic|metro station|assembly constituency|lok sabha|ward|fire|bombing|murder|attack|crash|riot|protest|eparchy|archeparchy|diocese)\b/i.test(t)) return true;
-      if (/\b(residential colony|commercial complex|senior secondary|legislative assembly constituency|budget hotel)\b/i.test(text)) return true;
-      return false;
-    }
-
-    function classifyWikiCategory(title, extract) {
-      const t = title || "";
-      const full = `${t} ${extract || ""}`;
-
-      // 1. Check Title first (prevents body-text false matches)
-      if (/\b(railway|junction|viaduct|locomotive|rail bridge|railways)\b/i.test(t)) return "Railways";
-      if (/\b(temple|mandir|masjid|mosque|gurudwara|church|shrine|museum|park|garden|zoo|monument|memorial|tomb|mausoleum|fort|qila|palace|mahal|ghat|bazaar|baoli|stepwell|observatory|planetarium|gate|minar|tower|ashram|stupa|caves|place|bhavan|bhawan|sabha|house|circle|chowk)\b/i.test(t)) return "Places";
-      if (/\b(river|hill|hills|plateau|lake|dam|waterfall|forest|mountain|valley|pass|doab|canal|wildlife|sanctuary|national park|ridge)\b/i.test(t)) return "Terrain";
-      if (/\b(battle|dynasty|empire|kingdom|sultanate|rebellion|siege)\b/i.test(t)) return "Kings";
-      if (/\b(grand trunk|silk road|silk route|dakshinapatha|uttarapatha|port|expressway|corridor)\b/i.test(t)) return "Trade";
-
-      // 2. Fallback to summary
-      if (/\b(tourist attraction|heritage site|unesco|pilgrimage|place of worship|monument|museum|public park|fortress|landmark|war memorial)\b/i.test(full)) return "Places";
-      if (/\b(railway station|railway line|locomotive|indian railways)\b/i.test(full)) return "Railways";
-      if (/\b(battle|kingdom|empire|dynasty|sultan|mughal|maharaja|nawab|british raj)\b/i.test(full)) return "Kings";
-      if (/\b(river|plateau|mountain range|wildlife sanctuary|watershed|tributary)\b/i.test(full)) return "Terrain";
-      if (/\b(trade route|caravan|sarai|historic road|grand trunk|commercial hub|financial centre)\b/i.test(full)) return "Trade";
-
-      return "Culture";
-    }
-
-    document.getElementById("checkOutsideBtn").addEventListener("click", () => {
-      const statusEl = document.getElementById("radarStatus");
-      if (!navigator.geolocation) {
-        statusEl.textContent = "Geolocation is not supported by this browser.";
-        return;
-      }
-
-      statusEl.textContent = "Locating you on the rail map & checking notable landmarks nearby...";
-
-      navigator.geolocation.getCurrentPosition(
-        async pos => {
-          const lat = pos.coords.latitude;
-          const lon = pos.coords.longitude;
-          lastGpsCoord = [lon, lat];
-
-          const nearest = findNearestStation(lon, lat);
-          if (nearest) {
-            lastKnownStation = nearest.station.label;
-            statusEl.innerHTML = `Near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km away) • Fetching notable landmarks...`;
-          } else {
-            statusEl.textContent = `GPS locked (${lat.toFixed(3)}, ${lon.toFixed(3)}) • Fetching nearby Wikipedia landmarks...`;
-          }
-
-          try {
-            const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&prop=extracts|coordinates|info&inprop=url&exintro=1&explaintext=1&exsentences=3&ggscoord=${lat}|${lon}&ggsradius=10000&ggslimit=50&format=json&origin=*`;
-            const res = await fetch(wikiUrl);
-            const data = await res.json();
-            const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
-
-            liveWikiDispatches = pages
-              .filter(p => p.extract && p.extract.trim().length > 80 && !isNoiseArticle(p.title, p.extract))
-              .map(p => {
-                const pCoord = p.coordinates && p.coordinates[0] ? p.coordinates[0] : null;
-                const dist = pCoord ? haversineKm(lon, lat, pCoord.lon, pCoord.lat) : null;
-                const cat = classifyWikiCategory(p.title, p.extract);
-                return {
-                  id: `wiki-${p.pageid}`,
-                  category: cat,
-                  title: p.title,
-                  hook: `${p.title}${dist !== null ? ` — ${dist.toFixed(1)} km from you` : ""}`,
-                  detail: p.extract.trim(),
-                  wiki: p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`,
-                  isWiki: true,
-                  distKm: dist,
-                  notability: p.length || 0
-                };
-              })
-              .sort((a, b) => b.notability - a.notability)
-              .slice(0, 15);
-
-            statusEl.innerHTML = nearest
-              ? `Passing near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km) • Found ${liveWikiDispatches.length} notable landmarks nearby.`
-              : `Found ${liveWikiDispatches.length} notable landmarks within 10 km.`;
-          } catch (err) {
-            statusEl.innerHTML = nearest
-              ? `Offline near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km). Showing offline curated dispatches.`
-              : `No internet for Wikipedia — showing offline curated dispatches.`;
-          }
-
-          renderDispatches();
-        },
-        err => {
-          statusEl.textContent = "Could not get GPS fix (permission denied or weak signal inside coach). Curated route dispatches below still work offline.";
-        },
-        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
-      );
-    });
-
-    function getMatchingCuratedDispatches() {
-      if (curatedDispatches.length === 0) return [];
-
-      let routeCoords = null;
-      let routeCorridorId = null;
-
-      if (activeJourney && activeJourney.mode === "trip") {
-        const fromSt = findStation(activeJourney.from);
-        const toSt = findStation(activeJourney.to);
-        if (fromSt && toSt && fromSt.coords && toSt.coords) {
-          routeCoords = findRailRoute(fromSt.coords, toSt.coords, activeJourney.train).coords;
-          routeCorridorId = classifyCorridor(activeJourney).id;
-        }
-      }
-
-      const scored = [];
-      curatedDispatches.forEach(d => {
-        let matched = false;
-        let reason = "";
-        let priority = 50;
-
-        if (lastGpsCoord && d.point) {
-          const dist = haversineKm(lastGpsCoord[0], lastGpsCoord[1], d.point[0], d.point[1]);
-          if (dist <= (d.radiusKm || 120)) {
-            matched = true;
-            reason = `Near your location (~${Math.round(dist)} km)`;
-            priority = dist;
-          }
-        }
-
-        if (!matched && routeCorridorId && Array.isArray(d.corridors) && d.corridors.includes(routeCorridorId)) {
-          matched = true;
-          reason = "Along your route";
-          priority = 200;
-        }
-
-        if (!matched && routeCoords && d.point) {
-          const minD = distToCorridorKm(d.point, routeCoords);
-          if (minD <= 95) {
-            matched = true;
-            reason = "Along your track";
-            priority = 150 + minD;
-          }
-        }
-
-        if (matched) {
-          scored.push({ ...d, sourceLabel: reason, priority, isWiki: false });
-        }
-      });
-
-      if (scored.length === 0 && !lastGpsCoord) {
-        return curatedDispatches.slice(0, 6).map(d => ({ ...d, sourceLabel: "India Rail Gazetteer", priority: 999, isWiki: false }));
-      }
-
-      return scored.sort((a, b) => a.priority - b.priority);
-    }
-
-    function updateTeaserCta(totalCount) {
-      const teaserCta = document.getElementById("teaserCta");
-      const card = document.getElementById("dispatchesCard");
-      const isOpen = card.style.display !== "none";
-      if (isOpen) {
-        teaserCta.textContent = "Hide facts ∧";
-      } else {
-        teaserCta.textContent = totalCount > 1 ? `+ ${totalCount - 1} more facts ›` : "Read more ›";
-      }
-    }
-
-    function renderDispatches() {
-      const feed = document.getElementById("dispatchesFeed");
-      const curated = getMatchingCuratedDispatches();
-      const combined = [...liveWikiDispatches, ...curated];
-
-      // Populate single-line crossing teaser (prefer macro-history hook first)
-      const teaserEl = document.getElementById("crossingTeaser");
-      const teaserText = document.getElementById("teaserText");
-      const topHighlight = curated[0] || liveWikiDispatches[0];
-
-      if (topHighlight) {
-        teaserEl.style.display = "flex";
-        teaserText.textContent = topHighlight.hook;
-        teaserEl.dataset.totalCount = String(combined.length);
-        updateTeaserCta(combined.length);
-      } else {
-        teaserEl.style.display = "none";
-      }
-
-      const filtered = activeDispatchCat === "All"
-        ? combined
-        : combined.filter(item => item.category === activeDispatchCat);
-
-      if (filtered.length === 0) {
-        feed.innerHTML = `<div class="empty">No ${activeDispatchCat} dispatches here yet. Try "All" or tap Check Outside.</div>`;
-        return;
-      }
-
-      const pinnedIds = new Set((activeJourney && activeJourney.pins ? activeJourney.pins : []).map(p => p.id));
-
-      feed.innerHTML = filtered.map(item => {
-        const isPinned = pinnedIds.has(item.id);
-        return `
-          <div class="dispatch-card ${item.isWiki ? "wiki-card" : ""}">
-            <div class="dispatch-top">
-              <span class="cat-tag cat-${escapeHtml(item.category)}">${escapeHtml(item.category)}</span>
-              <span class="dispatch-source">${escapeHtml(item.isWiki ? "Live Wikipedia" : (item.sourceLabel || "Curated Dispatch"))}</span>
-            </div>
-            <div class="dispatch-hook">${escapeHtml(item.hook)}</div>
-            <div class="dispatch-detail">${escapeHtml(item.detail)}</div>
-            <div class="dispatch-actions">
-              ${item.wiki ? `<a class="wiki-link" href="${escapeHtml(item.wiki)}" target="_blank" rel="noopener">Read on Wikipedia ↗</a>` : `<span></span>`}
-              <button class="btn ${isPinned ? "btn-secondary" : "btn-outline"} btn-sm" data-pin-id="${escapeHtml(item.id)}">
-                ${isPinned ? "Pinned ✓" : "Pin to Journey"}
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    document.getElementById("crossingTeaser").addEventListener("click", () => {
-      const card = document.getElementById("dispatchesCard");
-      const teaserEl = document.getElementById("crossingTeaser");
-      const isHidden = card.style.display === "none";
-      card.style.display = isHidden ? "block" : "none";
-      updateTeaserCta(Number(teaserEl.dataset.totalCount) || 1);
-      if (isHidden) card.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-
-    document.getElementById("closeDispatchesBtn").addEventListener("click", () => {
-      document.getElementById("dispatchesCard").style.display = "none";
-      const teaserEl = document.getElementById("crossingTeaser");
-      updateTeaserCta(Number(teaserEl.dataset.totalCount) || 1);
     });
 
     document.getElementById("dispatchFilters").addEventListener("click", e => {
@@ -1941,22 +1931,11 @@
       boardCard.style.display = "none";
       activeWrap.style.display = "block";
 
-      const titleEl = document.getElementById("activeTripTitle");
-      const subEl = document.getElementById("activeTripSub");
-      const endBtn = document.getElementById("endTripBtn");
+      const corridor = classifyCorridor(activeJourney);
+      document.getElementById("activeTripTitle").textContent = `${activeJourney.from} → ${activeJourney.to}`;
+      document.getElementById("activeTripSub").textContent = `${activeJourney.train ? activeJourney.train + " • " : ""}${corridor.name}`;
 
-      if (activeJourney.mode === "trip") {
-        const corridor = classifyCorridor(activeJourney);
-        titleEl.textContent = `${activeJourney.from} → ${activeJourney.to}`;
-        subEl.textContent = `${activeJourney.train ? activeJourney.train + " • " : ""}${corridor.name}`;
-        endBtn.style.display = "inline-block";
-      } else {
-        titleEl.textContent = "Exploring Outside the Window";
-        subEl.textContent = "Tap Check Outside anytime to discover places around you.";
-        endBtn.style.display = "none";
-      }
-
-      renderDispatches();
+      updateCrossingTeaser();
       renderNotebook();
     }
 
@@ -2528,7 +2507,6 @@
       modal.setAttribute("aria-hidden", "true");
     }
 
-    // Tab switching & click delegation for reports
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -2556,9 +2534,7 @@
 
     document.getElementById("tripLogContainer").addEventListener("click", e => {
       const linePill = e.target.closest("[data-report-type]");
-      if (linePill) {
-        openReport(linePill.dataset.reportType, linePill.dataset.reportKey);
-      }
+      if (linePill) openReport(linePill.dataset.reportType, linePill.dataset.reportKey);
     });
 
     document.getElementById("closeReportBtn").addEventListener("click", closeReport);
@@ -2569,7 +2545,7 @@
       if (e.key === "Escape") closeReport();
     });
 
-    // 1D. Ticket PDF Reader
+    // Ticket PDF Reader
     document.getElementById("ticketPdf").addEventListener("change", async function (e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -2585,7 +2561,6 @@
         const rawText = textContent.items.map(item => item.str).join(" ");
 
         const filled = [];
-
         const monthMap = {
           jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
           jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
@@ -2645,7 +2620,6 @@
       }
     });
 
-    // Search suggestions
     function updateStationSuggestions(typedText) {
       const datalist = document.getElementById("stationsList");
       const query = typedText.trim().toLowerCase();
@@ -2909,9 +2883,6 @@
       if (plottedCoords.length > 0) map.fitBounds(plottedCoords, { padding: [35, 35] });
     }
 
-    // =========================================
-    // ZONE PIE CHART (CHART.JS)
-    // =========================================
     function renderZonePieChart(zoneTotals) {
       const emptyEl = document.getElementById("zoneChartEmpty");
       const canvas = document.getElementById("zonePieChart");
@@ -2956,14 +2927,12 @@
       });
     }
 
-    // 3. Save trips to browser storage and redraw everything
     function saveAndRender() {
       localStorage.setItem("railway_trips", JSON.stringify(trips));
       renderDashboard();
       renderMap();
     }
 
-    // 4. Dashboard + Frequent Activity + Zone Chart + Chronological Log
     function renderDashboard() {
       const now = new Date();
       const currentYear = now.getFullYear();
@@ -3076,7 +3045,6 @@
       }
     }
 
-    // 5. Handle Form Submission
     document.getElementById("tripForm").addEventListener("submit", function (e) {
       e.preventDefault();
 
@@ -3104,18 +3072,13 @@
       document.getElementById("kmHint").textContent = "Calculates along actual railway route when stations are picked";
     });
 
-    // 6. Delete a single trip
     function deleteTrip(id) {
       trips = trips.filter(t => t.id !== id);
       saveAndRender();
     }
 
-    // 7. Backup Export & Import
     document.getElementById("exportBtn").addEventListener("click", function () {
-      if (trips.length === 0) {
-        alert("No trips to export yet.");
-        return;
-      }
+      if (trips.length === 0) { alert("No trips to export yet."); return; }
       const today = new Date().toISOString().slice(0, 10);
       const blob = new Blob([JSON.stringify(trips, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -3152,7 +3115,6 @@
       reader.readAsText(file);
     });
 
-    // 8. Load Sample Trips
     document.getElementById("loadSampleBtn").addEventListener("click", function () {
       const y = new Date().getFullYear();
       const m = String(new Date().getMonth() + 1).padStart(2, "0");
@@ -3166,7 +3128,6 @@
       saveAndRender();
     });
 
-    // 9. Clear All
     document.getElementById("clearAllBtn").addEventListener("click", function () {
       if (trips.length === 0 || confirm("Clear all recorded journeys?")) {
         trips = [];
@@ -3175,12 +3136,10 @@
       }
     });
 
-    // 10. Register Service Worker
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js");
     }
 
-    // Start everything
     renderDashboard();
     renderMap();
     loadDispatches();
