@@ -193,7 +193,7 @@
       color: #ffffff;
       border-radius: 14px;
       padding: 20px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .companion-banner h2 {
       color: #ffffff;
@@ -221,6 +221,38 @@
       color: #f8fafc;
       margin-top: 12px;
     }
+
+    /* Single-Line Crossing Teaser */
+    .teaser-strip {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-left: 4px solid #ea580c;
+      border-radius: 10px;
+      padding: 13px 16px;
+      margin-bottom: 18px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      transition: background 0.15s ease;
+    }
+    .teaser-strip:hover {
+      background: #fef3c7;
+    }
+    .teaser-line {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: #0f223d;
+      line-height: 1.4;
+    }
+    .teaser-cta {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #c2410c;
+      white-space: nowrap;
+    }
+
     .filter-pills {
       display: flex;
       flex-wrap: wrap;
@@ -336,14 +368,6 @@
       background: #f3e8ff;
       color: #6b21a8;
       cursor: pointer;
-    }
-    .saved-notes-drawer {
-      margin-top: 8px;
-      padding: 10px;
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.82rem;
     }
 
     /* Frequent Activity Tabs & Clickable Rows */
@@ -773,23 +797,32 @@
           </div>
         </div>
         <div class="radar-status" id="radarStatus">
-          Ready. Tap <strong>Check Outside</strong> for nearby history, or browse the curated dispatches along your route below.
+          Ready. Tap <strong>Check Outside</strong> for nearby landmarks, or tap the dispatch line below to unfold corridor history.
         </div>
       </div>
 
+      <!-- Single-Line Crossing Teaser -->
+      <div id="crossingTeaser" class="teaser-strip" style="display:none;">
+        <div class="teaser-line" id="teaserText"></div>
+        <div class="teaser-cta" id="teaserCta">Explore all facts ›</div>
+      </div>
+
       <div class="two-col">
-        <!-- Curiosity Dispatches Column -->
-        <div class="card">
-          <h2>Curiosity Dispatches</h2>
-         <div class="filter-pills" id="dispatchFilters">
-  <button class="filter-pill active" data-cat="All">All</button>
-  <button class="filter-pill" data-cat="Places">Places to Visit</button>
-  <button class="filter-pill" data-cat="Kings">Kings</button>
-  <button class="filter-pill" data-cat="Trade">Trade</button>
-  <button class="filter-pill" data-cat="Railways">Railways</button>
-  <button class="filter-pill" data-cat="Terrain">Terrain</button>
-  <button class="filter-pill" data-cat="Culture">Culture</button>
-</div>
+        <!-- Curiosity Dispatches Column (Hidden until teaser is tapped) -->
+        <div class="card" id="dispatchesCard" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h2 style="margin-bottom:0;">Curiosity Dispatches</h2>
+            <button class="btn btn-secondary btn-sm" id="closeDispatchesBtn">Hide</button>
+          </div>
+          <div class="filter-pills" id="dispatchFilters">
+            <button class="filter-pill active" data-cat="All">All</button>
+            <button class="filter-pill" data-cat="Places">Places to Visit</button>
+            <button class="filter-pill" data-cat="Kings">Kings</button>
+            <button class="filter-pill" data-cat="Trade">Trade</button>
+            <button class="filter-pill" data-cat="Railways">Railways</button>
+            <button class="filter-pill" data-cat="Terrain">Terrain</button>
+            <button class="filter-pill" data-cat="Culture">Culture</button>
+          </div>
           <div id="dispatchesFeed">
             <div class="empty">Loading historical dispatches...</div>
           </div>
@@ -1437,7 +1470,7 @@
     }
 
     // =========================================
-    // PHASE 2: COMPANION MODE & CURIOSITY ENGINE
+    // PHASE 2.5: COMPANION MODE & CURIOSITY ENGINE
     // =========================================
     function saveActiveJourney() {
       if (activeJourney) {
@@ -1490,6 +1523,7 @@
       };
       saveActiveJourney();
       liveWikiDispatches = [];
+      document.getElementById("dispatchesCard").style.display = "none";
       renderCompanion();
     });
 
@@ -1505,6 +1539,7 @@
       };
       saveActiveJourney();
       liveWikiDispatches = [];
+      document.getElementById("dispatchesCard").style.display = "none";
       renderCompanion();
     });
 
@@ -1516,6 +1551,7 @@
       liveWikiDispatches = [];
       lastKnownStation = "";
       lastGpsCoord = null;
+      document.getElementById("dispatchesCard").style.display = "none";
       saveActiveJourney();
       renderCompanion();
     });
@@ -1566,26 +1602,34 @@
       return best ? { station: best, distKm: bestDist } : null;
     }
 
+    function isNoiseArticle(title, extract) {
+      const t = title || "";
+      const text = `${t} ${extract || ""}`;
+      if (/\b(school|college|university|institute|academy|hospital|clinic|metro station|assembly constituency|lok sabha|ward|fire|bombing|murder|attack|crash|riot|protest|eparchy|archeparchy|diocese)\b/i.test(t)) return true;
+      if (/\b(residential colony|commercial complex|senior secondary|legislative assembly constituency|budget hotel)\b/i.test(text)) return true;
+      return false;
+    }
+
     function classifyWikiCategory(title, extract) {
-  const t = title || "";
-  const full = `${t} ${extract || ""}`;
+      const t = title || "";
+      const full = `${t} ${extract || ""}`;
 
-  // 1. Check Title first (high accuracy, avoids body-text false matches)
-  if (/\b(railway|station|junction|metro|viaduct|locomotive|rail bridge)\b/i.test(t)) return "Railways";
-  if (/\b(temple|mandir|masjid|mosque|gurudwara|church|shrine|museum|park|garden|zoo|monument|memorial|tomb|mausoleum|fort|qila|palace|mahal|ghat|bazaar|market|stepwell|baoli|observatory|planetarium|gate|minar|tower|ashram|stupa|caves)\b/i.test(t)) return "Places";
-  if (/\b(river|hill|hills|plateau|lake|dam|waterfall|forest|mountain|valley|pass|doab|canal|wildlife|sanctuary|national park)\b/i.test(t)) return "Terrain";
-  if (/\b(battle|dynasty|empire|kingdom|sultanate|rebellion|siege)\b/i.test(t)) return "Kings";
-  if (/\b(road|highway|port|expressway|corridor|silk route)\b/i.test(t)) return "Trade";
+      // 1. Check Title first (prevents body-text false matches)
+      if (/\b(railway|junction|viaduct|locomotive|rail bridge|railways)\b/i.test(t)) return "Railways";
+      if (/\b(temple|mandir|masjid|mosque|gurudwara|church|shrine|museum|park|garden|zoo|monument|memorial|tomb|mausoleum|fort|qila|palace|mahal|ghat|bazaar|baoli|stepwell|observatory|planetarium|gate|minar|tower|ashram|stupa|caves|place|bhavan|bhawan|sabha|house|circle|chowk)\b/i.test(t)) return "Places";
+      if (/\b(river|hill|hills|plateau|lake|dam|waterfall|forest|mountain|valley|pass|doab|canal|wildlife|sanctuary|national park|ridge)\b/i.test(t)) return "Terrain";
+      if (/\b(battle|dynasty|empire|kingdom|sultanate|rebellion|siege)\b/i.test(t)) return "Kings";
+      if (/\b(grand trunk|silk road|silk route|dakshinapatha|uttarapatha|port|expressway|corridor)\b/i.test(t)) return "Trade";
 
-  // 2. Fallback to first-paragraph summary
-  if (/\b(tourist attraction|heritage site|unesco|pilgrimage|place of worship|monument|museum|public park|fortress)\b/i.test(full)) return "Places";
-  if (/\b(railway station|railway line|locomotive|indian railways)\b/i.test(full)) return "Railways";
-  if (/\b(battle|kingdom|empire|dynasty|sultan|mughal|maharaja|nawab|british raj)\b/i.test(full)) return "Kings";
-  if (/\b(river|plateau|mountain range|wildlife sanctuary|watershed|tributary)\b/i.test(full)) return "Terrain";
-  if (/\b(trade route|caravan|sarai|historic road|grand trunk)\b/i.test(full)) return "Trade";
+      // 2. Fallback to summary
+      if (/\b(tourist attraction|heritage site|unesco|pilgrimage|place of worship|monument|museum|public park|fortress|landmark|war memorial)\b/i.test(full)) return "Places";
+      if (/\b(railway station|railway line|locomotive|indian railways)\b/i.test(full)) return "Railways";
+      if (/\b(battle|kingdom|empire|dynasty|sultan|mughal|maharaja|nawab|british raj)\b/i.test(full)) return "Kings";
+      if (/\b(river|plateau|mountain range|wildlife sanctuary|watershed|tributary)\b/i.test(full)) return "Terrain";
+      if (/\b(trade route|caravan|sarai|historic road|grand trunk|commercial hub|financial centre)\b/i.test(full)) return "Trade";
 
-  return "Culture";
-}
+      return "Culture";
+    }
 
     document.getElementById("checkOutsideBtn").addEventListener("click", () => {
       const statusEl = document.getElementById("radarStatus");
@@ -1594,7 +1638,7 @@
         return;
       }
 
-      statusEl.textContent = "Locating you on the rail map & checking Wikipedia nearby...";
+      statusEl.textContent = "Locating you on the rail map & checking notable landmarks nearby...";
 
       navigator.geolocation.getCurrentPosition(
         async pos => {
@@ -1605,19 +1649,19 @@
           const nearest = findNearestStation(lon, lat);
           if (nearest) {
             lastKnownStation = nearest.station.label;
-            statusEl.innerHTML = `Near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km away) • Fetching nearby history...`;
+            statusEl.innerHTML = `Near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km away) • Fetching notable landmarks...`;
           } else {
-            statusEl.textContent = `GPS locked (${lat.toFixed(3)}, ${lon.toFixed(3)}) • Fetching nearby Wikipedia articles...`;
+            statusEl.textContent = `GPS locked (${lat.toFixed(3)}, ${lon.toFixed(3)}) • Fetching nearby Wikipedia landmarks...`;
           }
 
           try {
-            const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&prop=extracts|coordinates|info&inprop=url&exintro=1&explaintext=1&exsentences=3&ggscoord=${lat}|${lon}&ggsradius=10000&ggslimit=10&format=json&origin=*`;
+            const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&prop=extracts|coordinates|info&inprop=url&exintro=1&explaintext=1&exsentences=3&ggscoord=${lat}|${lon}&ggsradius=10000&ggslimit=50&format=json&origin=*`;
             const res = await fetch(wikiUrl);
             const data = await res.json();
             const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
 
             liveWikiDispatches = pages
-              .filter(p => p.extract && p.extract.trim().length > 60)
+              .filter(p => p.extract && p.extract.trim().length > 80 && !isNoiseArticle(p.title, p.extract))
               .map(p => {
                 const pCoord = p.coordinates && p.coordinates[0] ? p.coordinates[0] : null;
                 const dist = pCoord ? haversineKm(lon, lat, pCoord.lon, pCoord.lat) : null;
@@ -1630,14 +1674,16 @@
                   detail: p.extract.trim(),
                   wiki: p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`,
                   isWiki: true,
-                  distKm: dist
+                  distKm: dist,
+                  notability: p.length || 0
                 };
               })
-              .sort((a, b) => (a.distKm ?? 99) - (b.distKm ?? 99));
+              .sort((a, b) => b.notability - a.notability)
+              .slice(0, 15);
 
             statusEl.innerHTML = nearest
-              ? `Passing near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km) • Found ${liveWikiDispatches.length} nearby places.`
-              : `Found ${liveWikiDispatches.length} nearby places within 10 km.`;
+              ? `Passing near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km) • Found ${liveWikiDispatches.length} notable landmarks nearby.`
+              : `Found ${liveWikiDispatches.length} notable landmarks within 10 km.`;
           } catch (err) {
             statusEl.innerHTML = nearest
               ? `Offline near <strong>${escapeHtml(nearest.station.label)}</strong> (${nearest.distKm.toFixed(1)} km). Showing offline curated dispatches.`
@@ -1647,7 +1693,7 @@
           renderDispatches();
         },
         err => {
-          statusEl.textContent = "Could not get GPS fix (permission denied or weak signal inside coach). Route dispatches below still work offline.";
+          statusEl.textContent = "Could not get GPS fix (permission denied or weak signal inside coach). Curated route dispatches below still work offline.";
         },
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
       );
@@ -1710,10 +1756,36 @@
       return scored.sort((a, b) => a.priority - b.priority);
     }
 
+    function updateTeaserCta(totalCount) {
+      const teaserCta = document.getElementById("teaserCta");
+      const card = document.getElementById("dispatchesCard");
+      const isOpen = card.style.display !== "none";
+      if (isOpen) {
+        teaserCta.textContent = "Hide facts ∧";
+      } else {
+        teaserCta.textContent = totalCount > 1 ? `+ ${totalCount - 1} more facts ›` : "Read more ›";
+      }
+    }
+
     function renderDispatches() {
       const feed = document.getElementById("dispatchesFeed");
       const curated = getMatchingCuratedDispatches();
       const combined = [...liveWikiDispatches, ...curated];
+
+      // Populate single-line crossing teaser (prefer macro-history hook first)
+      const teaserEl = document.getElementById("crossingTeaser");
+      const teaserText = document.getElementById("teaserText");
+      const topHighlight = curated[0] || liveWikiDispatches[0];
+
+      if (topHighlight) {
+        teaserEl.style.display = "flex";
+        teaserText.textContent = topHighlight.hook;
+        teaserEl.dataset.totalCount = String(combined.length);
+        updateTeaserCta(combined.length);
+      } else {
+        teaserEl.style.display = "none";
+      }
+
       const filtered = activeDispatchCat === "All"
         ? combined
         : combined.filter(item => item.category === activeDispatchCat);
@@ -1745,6 +1817,21 @@
         `;
       }).join("");
     }
+
+    document.getElementById("crossingTeaser").addEventListener("click", () => {
+      const card = document.getElementById("dispatchesCard");
+      const teaserEl = document.getElementById("crossingTeaser");
+      const isHidden = card.style.display === "none";
+      card.style.display = isHidden ? "block" : "none";
+      updateTeaserCta(Number(teaserEl.dataset.totalCount) || 1);
+      if (isHidden) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.getElementById("closeDispatchesBtn").addEventListener("click", () => {
+      document.getElementById("dispatchesCard").style.display = "none";
+      const teaserEl = document.getElementById("crossingTeaser");
+      updateTeaserCta(Number(teaserEl.dataset.totalCount) || 1);
+    });
 
     document.getElementById("dispatchFilters").addEventListener("click", e => {
       const pill = e.target.closest(".filter-pill");
