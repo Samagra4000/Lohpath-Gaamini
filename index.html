@@ -1749,10 +1749,11 @@
     function findRailRoute(fromCoord, toCoord, trainText) {
       const trainNumMatch = (trainText || "").match(/\b(\d{5})\b/);
       const trainNum = trainNumMatch ? trainNumMatch[1] : "";
-      const cacheKey = `${fromCoord[0].toFixed(3)},${fromCoord[1].toFixed(3)}|${toCoord[0].toFixed(3)},${toCoord[1].toFixed(3)}|${trainNum}`;
+      const cacheKey = `${fromCoord[0].toFixed(3)},${fromCoord[1].toFixed(3)}|${toCoord[0].toFixed(3)},${toCoord[1].toFixed(3)}|${trainNum}|${haltsData ? 1 : 0}`;
 
       if (routeCache.has(cacheKey)) return routeCache.get(cacheKey);
 
+      // 1. Exact train track from DataMeet if available
       if (trainNum && trainByNumber.has(trainNum)) {
         const sliced = sliceTrack(trainByNumber.get(trainNum), fromCoord, toCoord, 0.35);
         if (sliced) {
@@ -1762,6 +1763,26 @@
         }
       }
 
+      // 2. Build route directly from NTES halts.json for newer trains (like Vande Bharat)
+      if (trainNum && haltsData && Array.isArray(haltsData[trainNum])) {
+        const sched = haltsData[trainNum];
+        const haltCoords = [];
+        for (const row of sched) {
+          const code = canonicalCode(row[0]);
+          const st = stationByCode.get(code);
+          if (st && st.coords) haltCoords.push(st.coords);
+        }
+        if (haltCoords.length >= 2) {
+          const sliced = sliceTrack(haltCoords, fromCoord, toCoord, 0.35);
+          if (sliced && sliced.length >= 2) {
+            const result = { coords: sliced, isRailTrack: true, km: Math.round(pathLengthKm(sliced) * 1.12) };
+            routeCache.set(cacheKey, result);
+            return result;
+          }
+        }
+      }
+
+      // 3. Fallback: nearest matching DataMeet track
       let bestSegment = null;
       let bestLen = Infinity;
       const straightDist = haversineKm(fromCoord[0], fromCoord[1], toCoord[0], toCoord[1]);
