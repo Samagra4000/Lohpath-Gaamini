@@ -1853,11 +1853,14 @@
           ? sched.slice(fIdx, tIdx + 1)
           : sched;
 
-        if (slice.length >= 2) {
+       if (slice.length >= 2) {
           usingOfficialHalts = true;
           slice.forEach((row, idx) => {
-            if (!officialMap.has(row[0])) {
-              officialMap.set(row[0], { arr: row[1], dep: row[2], order: idx });
+            const [code, arr, dep] = row;
+            const isEndpoint = idx === 0 || idx === slice.length - 1;
+            const hasRealHalt = Boolean(arr && dep && arr !== dep);
+            if ((isEndpoint || hasRealHalt) && !officialMap.has(code)) {
+              officialMap.set(code, { arr, dep, order: idx });
             }
           });
         }
