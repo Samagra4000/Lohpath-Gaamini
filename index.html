@@ -1790,6 +1790,23 @@
       return manualPositionCoord || lastGpsCoord;
     }
 
+    const STATION_ALIASES = {
+      PRYJ: "ALD", ALD: "PRYJ",
+      BSBS: "MUV", MUV: "BSBS",
+      DDU: "MGS",  MGS: "DDU",
+      RKMP: "HBJ", HBJ: "RKMP",
+      AYC: "FD",   FD: "AYC",
+      VGLJ: "JHS", JHS: "VGLJ",
+      KCG: "KCG",  CSMT: "CSTM", CSTM: "CSMT"
+    };
+
+    function canonicalCode(code) {
+      const c = String(code || "").trim().toUpperCase();
+      // Normalize old codes to modern ones for display/matching
+      const oldToNew = { ALD: "PRYJ", MUV: "BSBS", MGS: "DDU", HBJ: "RKMP", FD: "AYC", JHS: "VGLJ", CSTM: "CSMT" };
+      return oldToNew[c] || c;
+    }
+
     function buildRoutePlan() {
       if (!activeJourney) return null;
       const key = `${activeJourney.from}|${activeJourney.to}|${activeJourney.train || ""}|${allStations.length}|${haltsData ? 1 : 0}`;
@@ -1802,14 +1819,12 @@
       const route = findRailRoute(fromSt.coords, toSt.coords, activeJourney.train);
       const coords = route.coords;
 
-      // Build cumulative distance array along route
       const cumDist = [0];
       for (let i = 1; i < coords.length; i++) {
         cumDist.push(cumDist[i - 1] + haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]));
       }
       const totalKm = cumDist[cumDist.length - 1];
 
-      // Bounding box with margin for fast station filtering
       let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
       for (const [lon, lat] of coords) {
         if (lon < minLon) minLon = lon;
@@ -1820,39 +1835,42 @@
       const margin = 0.14;
       minLon -= margin; maxLon += margin; minLat -= margin; maxLat += margin;
 
-      const fromCode = getStationKey(fromSt.label);
-      const toCode = getStationKey(toSt.label);
+      const fromCode = canonicalCode(getStationKey(fromSt.label));
+      const toCode = canonicalCode(getStationKey(toSt.label));
 
-      // Check if official halts exist in halts.json for this train number
+      // 1. Look up official halts in halts.json using canonical codes
       const trainNumMatch = (activeJourney.train || "").match(/\b(\d{5})\b/);
       const trainNum = trainNumMatch ? trainNumMatch[1] : "";
-      const officialMap = new Map(); // code -> { arr, dep, order }
+      const officialMap = new Map();
       let usingOfficialHalts = false;
 
       if (haltsData && trainNum && Array.isArray(haltsData[trainNum])) {
-        const sched = haltsData[trainNum];
-        const fIdx = sched.findIndex(row => row[0] === fromCode);
-        const tIdx = sched.findIndex(row => row[0] === toCode);
-        if (fIdx >= 0 && tIdx > fIdx) {
+        const sched = haltsData[trainNum].map(row => [canonicalCode(row[0]), row[1] || "", row[2] || ""]);
+        const fIdx = sched.findIndex(r => r[0] === fromCode);
+        const tIdx = sched.findIndex(r => r[0] === toCode);
+
+        const slice = (fIdx >= 0 && tIdx > fIdx)
+          ? sched.slice(fIdx, tIdx + 1)
+          : sched;
+
+        if (slice.length >= 2) {
           usingOfficialHalts = true;
-          sched.slice(fIdx, tIdx + 1).forEach((row, idx) => {
-            officialMap.set(row[0], { arr: row[1] || "", dep: row[2] || "", order: idx });
-          });
-        } else if (sched.length >= 2) {
-          // Even if user boarded at an intermediate or renamed station, mark all matching halts on track
-          usingOfficialHalts = true;
-          sched.forEach((row, idx) => {
-            officialMap.set(row[0], { arr: row[1] || "", dep: row[2] || "", order: idx });
+          slice.forEach((row, idx) => {
+            if (!officialMap.has(row[0])) {
+              officialMap.set(row[0], { arr: row[1], dep: row[2], order: idx });
+            }
           });
         }
       }
 
-      // Collect all stations sitting directly on the track
-      const stationEntries = new Map(); // code -> entry
+      // 2. Collect stations on the track and deduplicate renamed pairs
+      const stationEntries = new Map();
       for (const st of allStations) {
         if (!st.coords) continue;
-        const code = getStationKey(st.label);
-        if (!code || stationEntries.has(code)) continue;
+        const rawCode = getStationKey(st.label);
+        if (!rawCode) continue;
+        const code = canonicalCode(rawCode);
+        if (stationEntries.has(code)) continue;
 
         const isEndpoint = code === fromCode || code === toCode;
         const isListedOfficial = officialMap.has(code);
@@ -1864,15 +1882,12 @@
         }
 
         const proj = projectPointOntoRoute(st.coords, coords, cumDist);
-        const maxTrackDist = isEndpoint ? 9999 : (isListedOfficial ? 35 : 3.8);
+        const maxTrackDist = isEndpoint ? 9999 : (isListedOfficial ? 35 : 3.5);
         if (proj.distKm <= maxTrackDist) {
           const schedInfo = officialMap.get(code);
-          let isOfficial = isEndpoint || isListedOfficial;
-
-          if (!usingOfficialHalts && !isOfficial) {
-            // Fallback heuristic before halts.json is uploaded: major junctions/cantts/centrals
-            isOfficial = /\b(jn|junction|cantt|central|terminus|trm|csmt|city)\b/i.test(st.label);
-          }
+          // Strict rule: if halts.json matched, ONLY listed halts + endpoints are official.
+          // If no halts.json match, only endpoints are official (no fake Jn halts).
+          const isOfficial = isEndpoint || isListedOfficial;
 
           stationEntries.set(code, {
             code,
@@ -1887,7 +1902,6 @@
         }
       }
 
-      // Ensure endpoints are always present
       if (!stationEntries.has(fromCode)) {
         stationEntries.set(fromCode, { code: fromCode, label: fromSt.label, coords: fromSt.coords, km: 0, rawKm: 0, isOfficial: true, arr: "", dep: "" });
       }
@@ -1897,11 +1911,10 @@
 
       const ordered = [...stationEntries.values()].sort((a, b) => a.rawKm - b.rawKm);
 
-      // Build official halts + tucked passing stations between them
       const officialHalts = [];
-      const segments = []; // segments[i] = passing stations between officialHalts[i] and officialHalts[i+1]
-
+      const segments = [];
       let currentPassing = [];
+
       ordered.forEach(st => {
         if (st.isOfficial) {
           if (officialHalts.length > 0) {
