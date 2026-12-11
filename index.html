@@ -2606,8 +2606,41 @@
       setMovingMode(e.target.checked);
     });
 
-    document.getElementById("boardFrom").addEventListener("input", e => updateStationSuggestions(e.target.value));
-    document.getElementById("boardTo").addEventListener("input", e => updateStationSuggestions(e.target.value));
+    function getTrainScheduleStations(trainText) {
+      const m = (trainText || "").match(/\b(\d{5})\b/);
+      if (!m || !haltsData || !Array.isArray(haltsData[m[1]])) return null;
+      const seen = new Set();
+      const list = [];
+      for (const row of haltsData[m[1]]) {
+        const code = canonicalCode(row[0]);
+        if (seen.has(code)) continue;
+        seen.add(code);
+        const st = stationByCode.get(code);
+        list.push({ code, label: st ? st.label : `${code} (${code})` });
+      }
+      return list.length >= 2 ? list : null;
+    }
+
+    function updateBoardStationSuggestions(typedText) {
+      const sched = getTrainScheduleStations(document.getElementById("boardTrain").value);
+      if (!sched) {
+        updateStationSuggestions(typedText);
+        return;
+      }
+      const query = typedText.trim().toLowerCase();
+      const matches = query
+        ? sched.filter(s => s.label.toLowerCase().includes(query))
+        : sched;
+      document.getElementById("stationsList").innerHTML = matches
+        .slice(0, 25)
+        .map(s => `<option value="${s.label}"></option>`)
+        .join("");
+    }
+
+    document.getElementById("boardFrom").addEventListener("input", e => updateBoardStationSuggestions(e.target.value));
+    document.getElementById("boardFrom").addEventListener("focus", e => updateBoardStationSuggestions(e.target.value));
+    document.getElementById("boardTo").addEventListener("input", e => updateBoardStationSuggestions(e.target.value));
+    document.getElementById("boardTo").addEventListener("focus", e => updateBoardStationSuggestions(e.target.value));
     document.getElementById("boardTrain").addEventListener("input", e => updateTrainSuggestions(e.target.value));
 
     document.getElementById("boardForm").addEventListener("submit", e => {
@@ -2616,6 +2649,29 @@
       const to = document.getElementById("boardTo").value.trim();
       const train = document.getElementById("boardTrain").value.trim();
       if (!from || !to) return;
+
+      const sched = getTrainScheduleStations(train);
+      if (sched) {
+        const fromSt = findStation(from);
+        const toSt = findStation(to);
+        const fromCode = canonicalCode(getStationKey(fromSt ? fromSt.label : from));
+        const toCode = canonicalCode(getStationKey(toSt ? toSt.label : to));
+        const fIdx = sched.findIndex(s => s.code === fromCode);
+        const tIdx = sched.findIndex(s => s.code === toCode);
+
+        if (fIdx === -1) {
+          alert(`${from} is not on ${train}'s route.`);
+          return;
+        }
+        if (tIdx === -1) {
+          alert(`${to} is not on ${train}'s route.`);
+          return;
+        }
+        if (fIdx >= tIdx) {
+          alert(`${to} comes before ${from} on ${train}'s route. Check your direction or train number.`);
+          return;
+        }
+      }
 
       activeJourney = {
         mode: "trip",
