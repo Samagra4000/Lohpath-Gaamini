@@ -1498,19 +1498,20 @@
     async function loadStations() {
       const fromInput = document.getElementById("from");
       const toInput = document.getElementById("to");
-      const url = "https://raw.githubusercontent.com/datameet/railways/master/stations.json";
 
       try {
-        const response = await fetch(url);
+        const response = await fetch("stations.json");
+        if (!response.ok) throw new Error("Missing local stations.json");
         const data = await response.json();
 
-        const loaded = data.features
-          .filter(f => f.properties && f.properties.name && f.properties.code)
-          .map(f => ({
-            label: `${f.properties.name} (${f.properties.code})`,
-            zone: f.properties.zone || "Other",
-            coords: f.geometry ? f.geometry.coordinates : null
-          }));
+        const loaded = Object.entries(data).map(([code, arr]) => {
+          const [name, lat, lon] = arr;
+          return {
+            label: `${name} (${code})`,
+            zone: "Other",
+            coords: (lat !== null && lon !== null) ? [lon, lat] : null
+          };
+        });
 
         allStations = [...modernStations, ...loaded];
         rebuildStationIndex();
@@ -1550,33 +1551,42 @@
     const routeCache = new Map();
     const corridorCache = new Map();
 
-    async function loadTrains() {
+   async function loadTrains() {
       const trainInput = document.getElementById("train");
-      const url = "https://raw.githubusercontent.com/datameet/railways/master/trains.json";
 
+      // 1. Load fresh local NTES trains.json (11,809 active trains)
       try {
+        const localRes = await fetch("trains.json");
+        if (localRes.ok) {
+          const localData = await localRes.json();
+          const ntesTrains = Object.entries(localData).map(([num, arr]) => ({
+            number: num,
+            label: `${num} ${arr[0]}`,
+            coords: null
+          }));
+          const existingNums = new Set(ntesTrains.map(t => t.number));
+          const uniqueStarters = allTrains.filter(t => !existingNums.has(t.number));
+          allTrains = [...ntesTrains, ...uniqueStarters];
+          trainInput.placeholder = `Search ${allTrains.length.toLocaleString()} NTES trains`;
+        }
+      } catch (err) {}
+
+      // 2. Load DataMeet track geometry in background for map polylines
+      try {
+        const url = "https://raw.githubusercontent.com/datameet/railways/master/trains.json";
         const response = await fetch(url);
         const data = await response.json();
 
-        const loadedTrains = [];
         data.features.forEach(f => {
-          if (f.properties && f.properties.number && f.properties.name) {
+          if (f.properties && f.properties.number) {
             const num = String(f.properties.number).trim();
             const coords = (f.geometry && f.geometry.type === "LineString" && Array.isArray(f.geometry.coordinates))
               ? f.geometry.coordinates
               : null;
-
-            const entry = { number: num, label: `${num} ${f.properties.name}`, coords };
-            loadedTrains.push(entry);
             if (coords && coords.length >= 2) trainByNumber.set(num, coords);
           }
         });
 
-        const existingNums = new Set(loadedTrains.map(t => t.number));
-        const uniqueStarters = allTrains.filter(t => !existingNums.has(t.number));
-        allTrains = [...uniqueStarters, ...loadedTrains];
-
-        trainInput.placeholder = `Search ${allTrains.length.toLocaleString()} trains (track geometry ready)`;
         routeCache.clear();
         corridorCache.clear();
         cachedRoutePlan = null;
@@ -1585,7 +1595,6 @@
         renderCompanion();
       } catch (error) {}
     }
-
     // =========================================
     // RAILWAY TRACK GEOMETRY & CORRIDOR ENGINE
     // =========================================
