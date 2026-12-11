@@ -1499,33 +1499,64 @@
       const fromInput = document.getElementById("from");
       const toInput = document.getElementById("to");
 
+      const merged = new Map();
+
+      // 1. Seed with modernStations (already have coords & zones)
+      modernStations.forEach(st => {
+        const c = canonicalCode(getStationKey(st.label));
+        if (c) merged.set(c, { ...st });
+      });
+
+      // 2. Load local NTES stations.json (8,625 stations)
       try {
-        const response = await fetch("stations.json");
-        if (!response.ok) throw new Error("Missing local stations.json");
-        const data = await response.json();
+        const res = await fetch("stations.json");
+        if (res.ok) {
+          const data = await res.json();
+          Object.entries(data).forEach(([rawCode, arr]) => {
+            const code = canonicalCode(rawCode);
+            const [name, lat, lon] = arr;
+            const coords = (lat !== null && lon !== null) ? [lon, lat] : null;
+            if (merged.has(code)) {
+              const existing = merged.get(code);
+              if (!existing.coords && coords) existing.coords = coords;
+            } else {
+              merged.set(code, { label: `${name} (${code})`, zone: "Other", coords });
+            }
+          });
+        }
+      } catch (err) {}
 
-        const loaded = Object.entries(data).map(([code, arr]) => {
-          const [name, lat, lon] = arr;
-          return {
-            label: `${name} (${code})`,
-            zone: "Other",
-            coords: (lat !== null && lon !== null) ? [lon, lat] : null
-          };
-        });
+      // 3. Fill in missing GPS coordinates & zones from DataMeet stations.json
+      try {
+        const dmRes = await fetch("https://raw.githubusercontent.com/datameet/railways/master/stations.json");
+        if (dmRes.ok) {
+          const dmData = await dmRes.json();
+          dmData.features.forEach(f => {
+            if (!f.properties || !f.properties.code) return;
+            const code = canonicalCode(f.properties.code);
+            const coords = f.geometry ? f.geometry.coordinates : null;
+            const zone = f.properties.zone || "Other";
 
-        allStations = [...modernStations, ...loaded];
-        rebuildStationIndex();
-        fromInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. NDLS)`;
-        toInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. BSB)`;
-        corridorCache.clear();
-        cachedRoutePlan = null;
-        renderDashboard();
-        renderMap();
-        renderCompanion();
-      } catch (error) {
-        fromInput.placeholder = "Search stations (offline mode)";
-        toInput.placeholder = "Search stations (offline mode)";
-      }
+            if (merged.has(code)) {
+              const existing = merged.get(code);
+              if (!existing.coords && coords) existing.coords = coords;
+              if (existing.zone === "Other" && zone !== "Other") existing.zone = zone;
+            } else if (f.properties.name) {
+              merged.set(code, { label: `${f.properties.name} (${code})`, zone, coords });
+            }
+          });
+        }
+      } catch (err) {}
+
+      allStations = [...merged.values()];
+      rebuildStationIndex();
+      fromInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. NDLS)`;
+      toInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. BSB)`;
+      corridorCache.clear();
+      cachedRoutePlan = null;
+      renderDashboard();
+      renderMap();
+      renderCompanion();
     }
 
     let allTrains = [
