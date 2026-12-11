@@ -2239,6 +2239,21 @@
       return best ? { station: best, distKm: bestDist } : null;
     }
 
+    function parseTimeToMins(hhmm) {
+      if (!hhmm || !hhmm.includes(":")) return null;
+      const [h, m] = hhmm.split(":").map(Number);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function formatEta(totalMins) {
+      const m = Math.max(1, Math.round(totalMins));
+      if (m < 60) return `${m} min`;
+      const hrs = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem > 0 ? `${hrs}h ${rem}m` : `${hrs}h`;
+    }
+
     function updateLiveRouteStatus() {
       const statusEl = document.getElementById("radarStatus");
       const barFill = document.getElementById("liveProgressFill");
@@ -2259,19 +2274,39 @@
 
       const proj = projectPointOntoRoute(effCoord, plan.coords, plan.cumDist);
       const coveredKm = proj.alongKm;
-      const remainingKm = Math.max(0, plan.totalKm - coveredKm);
       const pct = plan.totalKm > 0 ? Math.min(100, Math.max(0, Math.round((coveredKm / plan.totalKm) * 100))) : 0;
       barFill.style.width = `${pct}%`;
 
-      // Next official halt ahead
-      const nextHalt = plan.officialHalts.find(h => h.rawKm > coveredKm + 1.5);
-      const assumedSpeed = lastSpeedKmh || 65;
+      const nextHaltIdx = plan.officialHalts.findIndex(h => h.rawKm > coveredKm + 1.5);
+      const nextHalt = nextHaltIdx >= 0 ? plan.officialHalts[nextHaltIdx] : null;
+      const prevHalt = nextHaltIdx > 0 ? plan.officialHalts[nextHaltIdx - 1] : null;
 
       let nextLine = "";
       if (nextHalt) {
         const distToHalt = Math.max(0.5, nextHalt.rawKm - coveredKm);
-        const etaMin = Math.max(1, Math.round((distToHalt / assumedSpeed) * 60));
-        nextLine = `Next halt: <strong>${escapeHtml(nextHalt.label)}</strong> in ~<strong>${etaMin} min</strong> (${distToHalt.toFixed(1)} km)`;
+        let etaMin = null;
+
+        // 1. Prefer actual scheduled segment speed from halts.json
+        if (prevHalt && (prevHalt.dep || prevHalt.arr) && (nextHalt.arr || nextHalt.dep)) {
+          const depM = parseTimeToMins(prevHalt.dep || prevHalt.arr);
+          const arrM = parseTimeToMins(nextHalt.arr || nextHalt.dep);
+          const segKm = Math.max(1, nextHalt.rawKm - prevHalt.rawKm);
+          if (depM !== null && arrM !== null) {
+            let schedDur = arrM - depM;
+            if (schedDur <= 0) schedDur += 1440; // handles overnight crossing midnight
+            const remainingFrac = Math.min(1, distToHalt / segKm);
+            etaMin = schedDur * remainingFrac;
+          }
+        }
+
+        // 2. If moving fast on live GPS (and not manually nudged), use live speed when no schedule exists
+        if (etaMin === null) {
+          const speed = (!manualPositionCoord && lastSpeedKmh && lastSpeedKmh >= 15) ? lastSpeedKmh : 65;
+          etaMin = (distToHalt / speed) * 60;
+        }
+
+        const schedTag = nextHalt.arr ? ` • Sched ${escapeHtml(nextHalt.arr)}` : "";
+        nextLine = `Next halt: <strong>${escapeHtml(nextHalt.label)}</strong> in ~<strong>${formatEta(etaMin)}</strong> (${Math.round(distToHalt)} km${schedTag})`;
       } else {
         nextLine = `Arrived at <strong>${escapeHtml(activeJourney.to)}</strong>`;
       }
