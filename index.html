@@ -1875,37 +1875,9 @@
 
      const fromSt = findStation(activeJourney.from);
       const toSt = findStation(activeJourney.to);
-      if (!fromSt || !toSt) return null;
+      if (!fromSt || !toSt || !fromSt.coords || !toSt.coords) return null;
 
-      let fromCoords = fromSt.coords;
-      let toCoords = toSt.coords;
-
-      // Safety net: if an endpoint lacks GPS coords, borrow from nearest known halt in halts.json
-      const quickTrainMatch = (activeJourney.train || "").match(/\b(\d{5})\b/);
-      if ((!fromCoords || !toCoords) && haltsData && quickTrainMatch && Array.isArray(haltsData[quickTrainMatch[1]])) {
-        const sched = haltsData[quickTrainMatch[1]].map(r => canonicalCode(r[0]));
-        const fCode = canonicalCode(getStationKey(fromSt.label));
-        const tCode = canonicalCode(getStationKey(toSt.label));
-        const fIdx = Math.max(0, sched.indexOf(fCode));
-        const tIdx = sched.indexOf(tCode) >= 0 ? sched.indexOf(tCode) : sched.length - 1;
-
-        if (!fromCoords) {
-          for (let i = fIdx; i <= tIdx; i++) {
-            const st = allStations.find(s => canonicalCode(getStationKey(s.label)) === sched[i] && s.coords);
-            if (st) { fromCoords = st.coords; break; }
-          }
-        }
-        if (!toCoords) {
-          for (let i = tIdx; i >= fIdx; i--) {
-            const st = allStations.find(s => canonicalCode(getStationKey(s.label)) === sched[i] && s.coords);
-            if (st) { toCoords = st.coords; break; }
-          }
-        }
-      }
-
-      if (!fromCoords || !toCoords) return null;
-
-      const route = findRailRoute(fromCoords, toCoords, activeJourney.train);
+      const route = findRailRoute(fromSt.coords, toSt.coords, activeJourney.train);
       const coords = route.coords;
 
       const cumDist = [0];
@@ -1995,10 +1967,12 @@
       }
 
      if (!stationEntries.has(fromCode)) {
-        stationEntries.set(fromCode, { code: fromCode, label: fromSt.label, coords: fromCoords, km: 0, rawKm: 0, isOfficial: true, arr: "", dep: "" });
+        const fSched = officialMap.get(fromCode);
+        stationEntries.set(fromCode, { code: fromCode, label: fromSt.label, coords: fromSt.coords, km: 0, rawKm: 0, isOfficial: true, arr: fSched ? fSched.arr : "", dep: fSched ? fSched.dep : "" });
       }
       if (!stationEntries.has(toCode)) {
-        stationEntries.set(toCode, { code: toCode, label: toSt.label, coords: toCoords, km: Math.round(totalKm), rawKm: totalKm, isOfficial: true, arr: "", dep: "" });
+        const tSched = officialMap.get(toCode);
+        stationEntries.set(toCode, { code: toCode, label: toSt.label, coords: toSt.coords, km: Math.round(totalKm), rawKm: totalKm, isOfficial: true, arr: tSched ? tSched.arr : "", dep: tSched ? tSched.dep : "" });
       }
       const ordered = [...stationEntries.values()].sort((a, b) => a.rawKm - b.rawKm);
 
