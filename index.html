@@ -3566,14 +3566,38 @@
       datalist.innerHTML = matches.map(s => `<option value="${s.label}"></option>`).join("");
     }
 
-    function updateTrainSuggestions(typedText) {
+    function updateTrainSuggestions(typedText = "") {
       const datalist = document.getElementById("trainsList");
       const query = typedText.trim().toLowerCase();
-      if (query.length < 2) { datalist.innerHTML = ""; return; }
-      const matches = allTrains.filter(t => t.label.toLowerCase().includes(query)).slice(0, 15);
+
+      const fromVal = document.getElementById("from")?.value || "";
+      const toVal = document.getElementById("to")?.value || "";
+      const fromCode = fromVal ? canonicalCode(getStationKey(fromVal)) : "";
+      const toCode = toVal ? canonicalCode(getStationKey(toVal)) : "";
+
+      let pool = allTrains;
+
+      // If both From and To are filled and haltsData is loaded, filter strictly by direction (From -> To)
+      if (fromCode && toCode && fromCode !== toCode && typeof haltsData === "object" && haltsData) {
+        const directional = allTrains.filter(t => {
+          const sched = haltsData[t.number];
+          if (!Array.isArray(sched)) return false;
+          const codes = sched.map(r => canonicalCode(r[0]));
+          const fIdx = codes.indexOf(fromCode);
+          const tIdx = codes.indexOf(toCode);
+          return fIdx !== -1 && tIdx !== -1 && fIdx < tIdx;
+        });
+        if (directional.length > 0) {
+          pool = directional;
+        }
+      } else if (query.length < 2) {
+        datalist.innerHTML = "";
+        return;
+      }
+
+      const matches = (query ? pool.filter(t => t.label.toLowerCase().includes(query)) : pool).slice(0, 20);
       datalist.innerHTML = matches.map(t => `<option value="${t.label}"></option>`).join("");
     }
-
     function findStation(text) {
       if (!text) return null;
       const clean = text.trim().toLowerCase();
