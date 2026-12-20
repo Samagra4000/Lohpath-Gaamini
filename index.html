@@ -169,6 +169,46 @@
     }
     .hint { font-size: 0.77rem; color: #64748b; margin-top: 4px; }
 
+    /* Custom Rolling Autocomplete Dropdown (Desktop & Mobile) */
+    .ac-wrap {
+      position: relative;
+    }
+    .ac-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 230px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      z-index: 1500;
+    }
+    .ac-menu.open {
+      display: block;
+    }
+    .ac-item {
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      color: #0f172a;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      line-height: 1.3;
+    }
+    .ac-item:last-child {
+      border-bottom: none;
+    }
+    .ac-item:hover,
+    .ac-item.active {
+      background: #eff6ff;
+      color: #0f223d;
+      font-weight: 600;
+    }
+
     /* =========================================
        COMPANION MODE (CURRENTLY MOVING)
        ========================================= */
@@ -802,7 +842,7 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     }
 
-    /* Chronological & Grouped Journey Log */
+    /* History List */
     .log-list { display: grid; gap: 14px; }
     .trip-group {
       border: 1px solid #e2e8f0;
@@ -1001,20 +1041,23 @@
     <div class="card" id="boardTripCard" style="margin-bottom: 18px;">
       <h2>Board a Journey</h2>
       <p class="hint" style="margin-bottom: 12px;">Enter your route to open the live vertical route chart, track progress along the line, and receive historical dispatches as you cross them.</p>
-      <form id="boardForm">
+      <form id="boardForm" autocomplete="off">
         <div class="two-col" style="margin-bottom:0; gap:12px;">
-          <div>
+          <div class="ac-wrap">
             <label for="boardFrom">From Station</label>
-            <input type="text" id="boardFrom" list="stationsList" placeholder="e.g. New Delhi (NDLS)" required />
+            <input type="text" id="boardFrom" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required />
+            <div class="ac-menu" id="boardFromMenu"></div>
           </div>
-          <div>
+          <div class="ac-wrap">
             <label for="boardTo">To Station</label>
-            <input type="text" id="boardTo" list="stationsList" placeholder="e.g. Varanasi Jn (BSB)" required />
+            <input type="text" id="boardTo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required />
+            <div class="ac-menu" id="boardToMenu"></div>
           </div>
         </div>
-        <div>
+        <div class="ac-wrap">
           <label for="boardTrain">Train Name / Number (Optional — unlocks exact official halts)</label>
-          <input type="text" id="boardTrain" list="trainsList" placeholder="e.g. 12560 Shiv Ganga Express" />
+          <input type="text" id="boardTrain" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+          <div class="ac-menu" id="boardTrainMenu"></div>
         </div>
         <div>
           <button type="submit" class="btn btn-primary">Start On-Board Companion</button>
@@ -1148,22 +1191,25 @@
           <div class="hint" id="pdfStatus">Reads ticket locally on your device — never uploaded anywhere.</div>
         </div>
 
-        <form id="tripForm">
+        <form id="tripForm" autocomplete="off">
           <div>
             <label for="date">Date</label>
             <input type="date" id="date" required />
           </div>
-          <div>
+          <div class="ac-wrap">
             <label for="from">From Station</label>
-            <input type="text" id="from" list="stationsList" placeholder="Loading stations..." required />
+            <input type="text" id="from" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required />
+            <div class="ac-menu" id="fromMenu"></div>
           </div>
-          <div>
+          <div class="ac-wrap">
             <label for="to">To Station</label>
-            <input type="text" id="to" list="stationsList" placeholder="Loading stations..." required />
+            <input type="text" id="to" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" required />
+            <div class="ac-menu" id="toMenu"></div>
           </div>
-          <div>
+          <div class="ac-wrap">
             <label for="train">Train Name / Number (Optional — improves track accuracy)</label>
-            <input type="text" id="train" list="trainsList" placeholder="Search train number or name..." />
+            <input type="text" id="train" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+            <div class="ac-menu" id="trainMenu"></div>
           </div>
           <div>
             <label for="zone">Railway Zone (Auto-detected from station)</label>
@@ -1228,20 +1274,17 @@
         <button class="btn btn-primary btn-sm" id="showAllTripsBtn" style="display:none;">Show All Trips</button>
       </div>
       <div id="map" style="height: 440px; border-radius: 8px;"></div>
-      <div class="hint" style="margin-top:8px;">Tap any trip below (or in Journey History) to isolate that journey with arrows &amp; stop numbers.</div>
+      <div class="hint" style="margin-top:8px;">Tap any trip below (or in History) to isolate that journey with arrows &amp; stop numbers.</div>
       <div id="mapLegend" class="map-legend"></div>
     </section>
 
     <section class="card">
-      <h2>Journey History (Chronological • Auto-Grouped)</h2>
+      <h2>History</h2>
       <div id="tripLogContainer" class="log-list">
         <div class="empty">No trips recorded yet.</div>
       </div>
     </section>
   </div>
-
-  <datalist id="stationsList"></datalist>
-  <datalist id="trainsList"></datalist>
 
   <div id="reportModal" class="modal-overlay" aria-hidden="true">
     <div class="modal-box" role="dialog" aria-modal="true">
@@ -1496,9 +1539,6 @@
     }
 
     async function loadStations() {
-      const fromInput = document.getElementById("from");
-      const toInput = document.getElementById("to");
-
       const merged = new Map();
 
       // 1. Seed with modernStations (already have coords & zones)
@@ -1550,8 +1590,6 @@
 
       allStations = [...merged.values()];
       rebuildStationIndex();
-      fromInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. NDLS)`;
-      toInput.placeholder = `Search ${allStations.length.toLocaleString()} stations (e.g. BSB)`;
       corridorCache.clear();
       cachedRoutePlan = null;
       renderDashboard();
@@ -1582,9 +1620,7 @@
     const routeCache = new Map();
     const corridorCache = new Map();
 
-   async function loadTrains() {
-      const trainInput = document.getElementById("train");
-
+    async function loadTrains() {
       // 1. Load fresh local NTES trains.json (11,809 active trains)
       try {
         const localRes = await fetch("trains.json");
@@ -1598,7 +1634,6 @@
           const existingNums = new Set(ntesTrains.map(t => t.number));
           const uniqueStarters = allTrains.filter(t => !existingNums.has(t.number));
           allTrains = [...ntesTrains, ...uniqueStarters];
-          trainInput.placeholder = `Search ${allTrains.length.toLocaleString()} NTES trains`;
         }
       } catch (err) {}
 
@@ -1626,6 +1661,7 @@
         renderCompanion();
       } catch (error) {}
     }
+
     // =========================================
     // RAILWAY TRACK GEOMETRY & CORRIDOR ENGINE
     // =========================================
@@ -1873,7 +1909,7 @@
       const key = `${activeJourney.from}|${activeJourney.to}|${activeJourney.train || ""}|${allStations.length}|${haltsData ? 1 : 0}`;
       if (cachedRoutePlan && cachedRoutePlan.key === key) return cachedRoutePlan;
 
-     const fromSt = findStation(activeJourney.from);
+      const fromSt = findStation(activeJourney.from);
       const toSt = findStation(activeJourney.to);
       if (!fromSt || !toSt || !fromSt.coords || !toSt.coords) return null;
 
@@ -1914,7 +1950,7 @@
           ? sched.slice(fIdx, tIdx + 1)
           : sched;
 
-       if (slice.length >= 2) {
+        if (slice.length >= 2) {
           usingOfficialHalts = true;
           slice.forEach((row, idx) => {
             const [code, arr, dep] = row;
@@ -1949,8 +1985,6 @@
         const maxTrackDist = isEndpoint ? 9999 : (isListedOfficial ? 35 : 3.5);
         if (proj.distKm <= maxTrackDist) {
           const schedInfo = officialMap.get(code);
-          // Strict rule: if halts.json matched, ONLY listed halts + endpoints are official.
-          // If no halts.json match, only endpoints are official (no fake Jn halts).
           const isOfficial = isEndpoint || isListedOfficial;
 
           stationEntries.set(code, {
@@ -1966,7 +2000,7 @@
         }
       }
 
-     if (!stationEntries.has(fromCode)) {
+      if (!stationEntries.has(fromCode)) {
         const fSched = officialMap.get(fromCode);
         stationEntries.set(fromCode, { code: fromCode, label: fromSt.label, coords: fromSt.coords, km: 0, rawKm: 0, isOfficial: true, arr: fSched ? fSched.arr : "", dep: fSched ? fSched.dep : "" });
       }
@@ -2355,7 +2389,7 @@
           const segKm = Math.max(1, nextHalt.rawKm - prevHalt.rawKm);
           if (depM !== null && arrM !== null) {
             let schedDur = arrM - depM;
-            if (schedDur <= 0) schedDur += 1440; // handles overnight crossing midnight
+            if (schedDur <= 0) schedDur += 1440;
             const remainingFrac = Math.min(1, distToHalt / segKm);
             etaMin = schedDur * remainingFrac;
           }
@@ -2622,27 +2656,189 @@
       return list.length >= 2 ? list : null;
     }
 
-    function updateBoardStationSuggestions(typedText) {
-      const sched = getTrainScheduleStations(document.getElementById("boardTrain").value);
-      if (!sched) {
-        updateStationSuggestions(typedText);
-        return;
-      }
+    // =========================================
+    // CUSTOM AUTO-OPENING ROLLING DROPDOWN ENGINE
+    // =========================================
+    function getStationMatches(typedText, pool = allStations, allowEmpty = false) {
       const query = typedText.trim().toLowerCase();
-      const matches = query
-        ? sched.filter(s => s.label.toLowerCase().includes(query))
-        : sched;
-      document.getElementById("stationsList").innerHTML = matches
-        .slice(0, 25)
-        .map(s => `<option value="${s.label}"></option>`)
-        .join("");
+      if (!query) return allowEmpty ? pool.slice(0, 30).map(s => s.label) : [];
+
+      const exactCode = [];
+      const startsWith = [];
+      const contains = [];
+
+      for (const s of pool) {
+        const labelLower = s.label.toLowerCase();
+        const codeLower = getStationKey(s.label).toLowerCase();
+        if (codeLower === query) {
+          exactCode.push(s.label);
+        } else if (codeLower.startsWith(query) || labelLower.startsWith(query)) {
+          startsWith.push(s.label);
+        } else if (labelLower.includes(query)) {
+          contains.push(s.label);
+        }
+      }
+      return [...exactCode, ...startsWith, ...contains].slice(0, 30);
     }
 
-    document.getElementById("boardFrom").addEventListener("input", e => updateBoardStationSuggestions(e.target.value));
-    document.getElementById("boardFrom").addEventListener("focus", e => updateBoardStationSuggestions(e.target.value));
-    document.getElementById("boardTo").addEventListener("input", e => updateBoardStationSuggestions(e.target.value));
-    document.getElementById("boardTo").addEventListener("focus", e => updateBoardStationSuggestions(e.target.value));
-    document.getElementById("boardTrain").addEventListener("input", e => updateTrainSuggestions(e.target.value));
+    function getDirectionalTrains(fromId, toId) {
+      const fromVal = document.getElementById(fromId)?.value || "";
+      const toVal = document.getElementById(toId)?.value || "";
+      const fromSt = findStation(fromVal);
+      const toSt = findStation(toVal);
+      const fromCode = fromVal ? canonicalCode(getStationKey(fromSt ? fromSt.label : fromVal)) : "";
+      const toCode = toVal ? canonicalCode(getStationKey(toSt ? toSt.label : toVal)) : "";
+
+      if (fromCode && toCode && fromCode !== toCode && typeof haltsData === "object" && haltsData) {
+        const directional = allTrains.filter(t => {
+          const sched = haltsData[t.number];
+          if (!Array.isArray(sched)) return false;
+          const codes = sched.map(r => canonicalCode(r[0]));
+          const fIdx = codes.indexOf(fromCode);
+          const tIdx = codes.indexOf(toCode);
+          return fIdx !== -1 && tIdx !== -1 && fIdx < tIdx;
+        });
+        if (directional.length > 0) {
+          return { list: directional, isDirectional: true };
+        }
+      }
+      return { list: allTrains, isDirectional: false };
+    }
+
+    function getTrainMatches(typedText, fromId, toId) {
+      const query = typedText.trim().toLowerCase();
+      const { list: pool, isDirectional } = getDirectionalTrains(fromId, toId);
+
+      if (!query) {
+        return isDirectional ? pool.slice(0, 40).map(t => t.label) : [];
+      }
+
+      const starts = [];
+      const contains = [];
+      for (const t of pool) {
+        const lbl = t.label.toLowerCase();
+        if (t.number.startsWith(query) || lbl.startsWith(query)) starts.push(t.label);
+        else if (lbl.includes(query)) contains.push(t.label);
+      }
+      return [...starts, ...contains].slice(0, 30);
+    }
+
+    function closeAllDropdowns(exceptMenu = null) {
+      document.querySelectorAll(".ac-menu.open").forEach(m => {
+        if (m !== exceptMenu) m.classList.remove("open");
+      });
+    }
+
+    function attachAutocomplete(inputId, menuId, getItemsFn, onSelectFn) {
+      const input = document.getElementById(inputId);
+      const menu = document.getElementById(menuId);
+      if (!input || !menu) return;
+
+      let activeIdx = -1;
+      let currentItems = [];
+
+      function renderMenu() {
+        currentItems = getItemsFn(input.value);
+        activeIdx = -1;
+        if (!currentItems || currentItems.length === 0) {
+          menu.innerHTML = "";
+          menu.classList.remove("open");
+          return;
+        }
+        closeAllDropdowns(menu);
+        menu.innerHTML = currentItems
+          .map((item, idx) => `<div class="ac-item" data-idx="${idx}">${escapeHtml(item)}</div>`)
+          .join("");
+        menu.scrollTop = 0;
+        menu.classList.add("open");
+      }
+
+      function pickItem(idx) {
+        if (idx < 0 || idx >= currentItems.length) return;
+        input.value = currentItems[idx];
+        menu.classList.remove("open");
+        if (onSelectFn) onSelectFn(input.value);
+      }
+
+      input.addEventListener("input", () => {
+        renderMenu();
+        if (onSelectFn) onSelectFn(input.value);
+      });
+
+      input.addEventListener("focus", () => {
+        renderMenu();
+      });
+
+      input.addEventListener("keydown", e => {
+        if (!menu.classList.contains("open")) return;
+        const nodes = menu.querySelectorAll(".ac-item");
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          activeIdx = Math.min(activeIdx + 1, nodes.length - 1);
+          nodes.forEach((n, i) => n.classList.toggle("active", i === activeIdx));
+          if (nodes[activeIdx]) nodes[activeIdx].scrollIntoView({ block: "nearest" });
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          activeIdx = Math.max(activeIdx - 1, 0);
+          nodes.forEach((n, i) => n.classList.toggle("active", i === activeIdx));
+          if (nodes[activeIdx]) nodes[activeIdx].scrollIntoView({ block: "nearest" });
+        } else if (e.key === "Enter" && activeIdx >= 0) {
+          e.preventDefault();
+          pickItem(activeIdx);
+        } else if (e.key === "Escape") {
+          menu.classList.remove("open");
+        }
+      });
+
+      // Prevent desktop blur before click; keep mobile touch scrolling smooth
+      menu.addEventListener("mousedown", e => {
+        e.preventDefault();
+      });
+
+      menu.addEventListener("click", e => {
+        const itemEl = e.target.closest(".ac-item");
+        if (!itemEl) return;
+        pickItem(Number(itemEl.dataset.idx));
+      });
+
+      input.addEventListener("blur", () => {
+        setTimeout(() => menu.classList.remove("open"), 150);
+      });
+    }
+
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".ac-wrap")) {
+        closeAllDropdowns();
+      }
+    });
+
+    // Wire up Currently Moving dropdowns
+    attachAutocomplete("boardFrom", "boardFromMenu", val => {
+      const sched = getTrainScheduleStations(document.getElementById("boardTrain").value);
+      return sched ? getStationMatches(val, sched, true) : getStationMatches(val, allStations, false);
+    });
+
+    attachAutocomplete("boardTo", "boardToMenu", val => {
+      const sched = getTrainScheduleStations(document.getElementById("boardTrain").value);
+      return sched ? getStationMatches(val, sched, true) : getStationMatches(val, allStations, false);
+    });
+
+    attachAutocomplete("boardTrain", "boardTrainMenu", val => getTrainMatches(val, "boardFrom", "boardTo"));
+
+    // Wire up Logging dropdowns
+    attachAutocomplete("from", "fromMenu", val => getStationMatches(val, allStations, false), () => {
+      autoDetectZone();
+      autoCalculateDistance();
+    });
+
+    attachAutocomplete("to", "toMenu", val => getStationMatches(val, allStations, false), () => {
+      autoDetectZone();
+      autoCalculateDistance();
+    });
+
+    attachAutocomplete("train", "trainMenu", val => getTrainMatches(val, "from", "to"), () => {
+      autoCalculateDistance();
+    });
 
     document.getElementById("boardForm").addEventListener("submit", e => {
       e.preventDefault();
@@ -3479,6 +3675,7 @@
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") {
         closeReport();
+        closeAllDropdowns();
         if (isChartFullscreen) document.getElementById("fullscreenChartBtn").click();
       }
     });
@@ -3558,46 +3755,6 @@
       }
     });
 
-    function updateStationSuggestions(typedText) {
-      const datalist = document.getElementById("stationsList");
-      const query = typedText.trim().toLowerCase();
-      if (query.length < 2) { datalist.innerHTML = ""; return; }
-      const matches = allStations.filter(s => s.label.toLowerCase().includes(query)).slice(0, 15);
-      datalist.innerHTML = matches.map(s => `<option value="${s.label}"></option>`).join("");
-    }
-
-    function updateTrainSuggestions(typedText = "") {
-      const datalist = document.getElementById("trainsList");
-      const query = typedText.trim().toLowerCase();
-
-      const fromVal = document.getElementById("from")?.value || "";
-      const toVal = document.getElementById("to")?.value || "";
-      const fromCode = fromVal ? canonicalCode(getStationKey(fromVal)) : "";
-      const toCode = toVal ? canonicalCode(getStationKey(toVal)) : "";
-
-      let pool = allTrains;
-
-      // If both From and To are filled and haltsData is loaded, filter strictly by direction (From -> To)
-      if (fromCode && toCode && fromCode !== toCode && typeof haltsData === "object" && haltsData) {
-        const directional = allTrains.filter(t => {
-          const sched = haltsData[t.number];
-          if (!Array.isArray(sched)) return false;
-          const codes = sched.map(r => canonicalCode(r[0]));
-          const fIdx = codes.indexOf(fromCode);
-          const tIdx = codes.indexOf(toCode);
-          return fIdx !== -1 && tIdx !== -1 && fIdx < tIdx;
-        });
-        if (directional.length > 0) {
-          pool = directional;
-        }
-      } else if (query.length < 2) {
-        datalist.innerHTML = "";
-        return;
-      }
-
-      const matches = (query ? pool.filter(t => t.label.toLowerCase().includes(query)) : pool).slice(0, 20);
-      datalist.innerHTML = matches.map(t => `<option value="${t.label}"></option>`).join("");
-    }
     function findStation(text) {
       if (!text) return null;
       const clean = text.trim().toLowerCase();
@@ -3637,21 +3794,6 @@
         ? `Calculated along railway track: ~${route.km} km (editable)`
         : `Estimated direct rail distance: ~${route.km} km (editable)`;
     }
-
-    document.getElementById("from").addEventListener("input", e => {
-      updateStationSuggestions(e.target.value);
-      autoDetectZone();
-      autoCalculateDistance();
-    });
-    document.getElementById("to").addEventListener("input", e => {
-      updateStationSuggestions(e.target.value);
-      autoDetectZone();
-      autoCalculateDistance();
-    });
-    document.getElementById("train").addEventListener("input", e => {
-      updateTrainSuggestions(e.target.value);
-      autoCalculateDistance();
-    });
 
     // =========================================
     // ARCHIVE CLICK-TO-FOCUS MAP ENGINE
@@ -3958,7 +4100,8 @@
       if (groups.length === 0) {
         logContainer.innerHTML = `<div class="empty">No trips recorded yet.</div>`;
       } else {
-        logContainer.innerHTML = groups.map(group => {
+        // Latest first on top, preserving original chronological Trip # numbering
+        logContainer.innerHTML = [...groups].reverse().map(group => {
           const isMulti = group.legs.length > 1;
           const isFocused = focusedGroupNumber === group.groupNumber;
           return `
