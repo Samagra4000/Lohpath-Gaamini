@@ -2343,6 +2343,8 @@
         const st = stationByCode.get(code);
         if (st && st.coords) {
           manualPositionCoord = st.coords;
+          dispatchTracker = {};
+          borderState.flash = null;
           lastKnownStation = st.label;
           updateLiveRouteStatus();
           updateCrossingTeaser();
@@ -2515,63 +2517,52 @@
     let lastRiverQueryCoord = null;
 
     // Lightweight Indian state anchor lookup for instant offline border flashes
-    const STATE_ANCHORS = [
-      { name: "Delhi", lat: 28.64, lon: 77.22 },
-      { name: "Haryana", lat: 29.05, lon: 76.08 },
-      { name: "Punjab", lat: 31.14, lon: 75.34 },
-      { name: "Jammu & Kashmir", lat: 32.95, lon: 75.10 },
-      { name: "Uttarakhand", lat: 30.06, lon: 79.01 },
-      { name: "Uttar Pradesh", lat: 26.85, lon: 80.95 },
-      { name: "Rajasthan", lat: 26.91, lon: 74.22 },
-      { name: "Madhya Pradesh", lat: 23.47, lon: 77.95 },
-      { name: "Bihar", lat: 25.60, lon: 85.14 },
-      { name: "Jharkhand", lat: 23.61, lon: 85.28 },
-      { name: "West Bengal", lat: 23.25, lon: 87.85 },
-      { name: "Assam", lat: 26.20, lon: 92.93 },
-      { name: "Gujarat", lat: 22.30, lon: 72.58 },
-      { name: "Maharashtra", lat: 19.75, lon: 75.71 },
-      { name: "Chhattisgarh", lat: 21.27, lon: 81.86 },
-      { name: "Odisha", lat: 20.30, lon: 85.82 },
-      { name: "Telangana", lat: 17.85, lon: 79.10 },
-      { name: "Andhra Pradesh", lat: 16.50, lon: 80.62 },
-      { name: "Karnataka", lat: 14.50, lon: 75.71 },
-      { name: "Goa", lat: 15.30, lon: 74.12 },
-      { name: "Tamil Nadu", lat: 11.12, lon: 78.65 },
-      { name: "Kerala", lat: 10.16, lon: 76.45 }
-    ];
+    let lastStateQueryCoord = null;
 
-    function detectStateName(lon, lat) {
-      let best = null, bestD = Infinity;
-      for (const s of STATE_ANCHORS) {
-        const d = haversineKm(lon, lat, s.lon, s.lat);
-        if (d < bestD) { bestD = d; best = s.name; }
+    async function refreshRealState(effCoord, coveredKm, isManualJump = false) {
+      if (!effCoord) return;
+      if (!isManualJump && lastStateQueryCoord && haversineKm(effCoord[0], effCoord[1], lastStateQueryCoord[0], lastStateQueryCoord[1]) < 3) {
+        return;
       }
-      return best;
+      lastStateQueryCoord = effCoord;
+      try {
+        const [lon, lat] = effCoord;
+        const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const stateName = data.principalSubdivision;
+        if (!stateName) return;
+
+        // On first lock or manual "I'm here" jump, update silently without hijacking the teaser
+        if (!borderState.current || isManualJump) {
+          borderState.current = stateName;
+          borderState.lastSwitchKm = coveredKm;
+          borderState.flash = null;
+          return;
+        }
+
+        // Live GPS crossing with 1.8 km jitter buffer
+        if (stateName !== borderState.current && Math.abs(coveredKm - borderState.lastSwitchKm) >= 1.8) {
+          const prev = borderState.current;
+          borderState.current = stateName;
+          borderState.lastSwitchKm = coveredKm;
+          borderState.flash = {
+            id: `border-${stateName}`,
+            scope: "border",
+            category: "Places",
+            title: `Entering ${stateName}`,
+            hook: `Entering ${stateName} · Leaving ${prev}`,
+            triggeredAtKm: coveredKm
+          };
+          updateCrossingTeaser();
+        }
+      } catch (e) {}
     }
 
     function updateStateBorderFlash(effCoord, coveredKm) {
       if (!effCoord) return null;
-      const stateName = detectStateName(effCoord[0], effCoord[1]);
-      if (!stateName) return null;
-
-      if (!borderState.current) {
-        borderState.current = stateName;
-        return null;
-      }
-      // 1.8 km jitter buffer
-      if (stateName !== borderState.current && Math.abs(coveredKm - borderState.lastSwitchKm) >= 1.8) {
-        const prev = borderState.current;
-        borderState.current = stateName;
-        borderState.lastSwitchKm = coveredKm;
-        borderState.flash = {
-          id: `border-${stateName}`,
-          scope: "border",
-          category: "Places",
-          title: `Entering ${stateName}`,
-          hook: `Entering ${stateName} · Leaving ${prev}`,
-          triggeredAtKm: coveredKm
-        };
-      }
+      refreshRealState(effCoord, coveredKm, Boolean(manualPositionCoord));
       if (borderState.flash && Math.abs(coveredKm - borderState.flash.triggeredAtKm) > 2.0) {
         borderState.flash = null;
       }
@@ -2657,7 +2648,7 @@
           }
         } else {
           // region scope: fires once on entry for first 8 km, then retires from teaser strip
-          const entryR = Math.min(d.radiusKm || 60, 45);
+          const entryR = Math.min(d.radiusKm || 60);
           if (dist !== null && dist <= entryR && st.enteredAtKm === null) {
             st.enteredAtKm = coveredKm;
           }
