@@ -2505,92 +2505,230 @@
       statusEl.innerHTML = `${nextLine}<br><span style="opacity:0.85; font-size:0.8rem;">${nearLine} • ${Math.round(coveredKm)} / ${Math.round(plan.totalKm)} km (${pct}%)${speedBadge}</span>`;
     }
 
-    function getCurrentlyCrossingDispatches() {
-      const effCoord = getEffectiveCoord();
-      if (!effCoord || curatedDispatches.length === 0) return [];
-      const [lon, lat] = effCoord;
-      const routeCoords = getActiveRouteCoords();
-      const routeCorridorId = activeJourney ? classifyCorridor(activeJourney).id : null;
+    // =========================================
+    // OVERHAULED DISPATCH, STATE BORDER, WIKI & OVERPASS ENGINE
+    // =========================================
+    let activeExploreTab = "now"; // strictly defaults to "now"
+    let dispatchTracker = {};     // { [id]: { minDist, enteredAtKm, cleared } }
+    let borderState = { current: null, lastSwitchKm: -99, flash: null };
+    let overpassRiverSpots = [];
+    let lastRiverQueryCoord = null;
 
-      const matches = [];
-      curatedDispatches.forEach(d => {
-        if (!d.point) return;
-        const dist = haversineKm(lon, lat, d.point[0], d.point[1]);
-        const radius = d.radiusKm || 80;
-        if (dist <= radius) {
-          const onCorridor = !routeCorridorId || (Array.isArray(d.corridors) && d.corridors.includes(routeCorridorId));
-          const nearTrack = !routeCoords || distToCorridorKm(d.point, routeCoords) <= 95;
-          if (onCorridor || nearTrack) {
-            matches.push({ ...d, sourceLabel: `Crossing now (~${Math.round(dist)} km)`, dist, isWiki: false });
-          }
-        }
-      });
+    // Lightweight Indian state anchor lookup for instant offline border flashes
+    const STATE_ANCHORS = [
+      { name: "Delhi", lat: 28.64, lon: 77.22 },
+      { name: "Haryana", lat: 29.05, lon: 76.08 },
+      { name: "Punjab", lat: 31.14, lon: 75.34 },
+      { name: "Jammu & Kashmir", lat: 32.95, lon: 75.10 },
+      { name: "Uttarakhand", lat: 30.06, lon: 79.01 },
+      { name: "Uttar Pradesh", lat: 26.85, lon: 80.95 },
+      { name: "Rajasthan", lat: 26.91, lon: 74.22 },
+      { name: "Madhya Pradesh", lat: 23.47, lon: 77.95 },
+      { name: "Bihar", lat: 25.60, lon: 85.14 },
+      { name: "Jharkhand", lat: 23.61, lon: 85.28 },
+      { name: "West Bengal", lat: 23.25, lon: 87.85 },
+      { name: "Assam", lat: 26.20, lon: 92.93 },
+      { name: "Gujarat", lat: 22.30, lon: 72.58 },
+      { name: "Maharashtra", lat: 19.75, lon: 75.71 },
+      { name: "Chhattisgarh", lat: 21.27, lon: 81.86 },
+      { name: "Odisha", lat: 20.30, lon: 85.82 },
+      { name: "Telangana", lat: 17.85, lon: 79.10 },
+      { name: "Andhra Pradesh", lat: 16.50, lon: 80.62 },
+      { name: "Karnataka", lat: 14.50, lon: 75.71 },
+      { name: "Goa", lat: 15.30, lon: 74.12 },
+      { name: "Tamil Nadu", lat: 11.12, lon: 78.65 },
+      { name: "Kerala", lat: 10.16, lon: 76.45 }
+    ];
 
-      return matches.sort((a, b) => a.dist - b.dist);
+    function detectStateName(lon, lat) {
+      let best = null, bestD = Infinity;
+      for (const s of STATE_ANCHORS) {
+        const d = haversineKm(lon, lat, s.lon, s.lat);
+        if (d < bestD) { bestD = d; best = s.name; }
+      }
+      return best;
     }
 
-    function getAllRouteDispatches() {
-      if (!activeJourney || curatedDispatches.length === 0) return [];
-      const routeCoords = getActiveRouteCoords();
-      const routeCorridorId = classifyCorridor(activeJourney).id;
+    function updateStateBorderFlash(effCoord, coveredKm) {
+      if (!effCoord) return null;
+      const stateName = detectStateName(effCoord[0], effCoord[1]);
+      if (!stateName) return null;
+
+      if (!borderState.current) {
+        borderState.current = stateName;
+        return null;
+      }
+      // 1.8 km jitter buffer
+      if (stateName !== borderState.current && Math.abs(coveredKm - borderState.lastSwitchKm) >= 1.8) {
+        const prev = borderState.current;
+        borderState.current = stateName;
+        borderState.lastSwitchKm = coveredKm;
+        borderState.flash = {
+          id: `border-${stateName}`,
+          scope: "border",
+          category: "Places",
+          title: `Entering ${stateName}`,
+          hook: `Entering ${stateName} · Leaving ${prev}`,
+          triggeredAtKm: coveredKm
+        };
+      }
+      if (borderState.flash && Math.abs(coveredKm - borderState.flash.triggeredAtKm) > 2.0) {
+        borderState.flash = null;
+      }
+      return borderState.flash;
+    }
+
+    async function maybeFetchOverpassRivers(effCoord) {
+      if (!effCoord) return;
+      if (lastRiverQueryCoord && haversineKm(effCoord[0], effCoord[1], lastRiverQueryCoord[0], lastRiverQueryCoord[1]) < 8) return;
+      lastRiverQueryCoord = effCoord;
+      try {
+        const [lon, lat] = effCoord;
+        const q = `[out:json][timeout:6];way["waterway"="river"]["name"](around:3500,${lat},${lon});out center 4;`;
+        const res = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", body: q });
+        if (!res.ok) return;
+        const data = await res.json();
+        const seen = new Set();
+        overpassRiverSpots = (data.elements || [])
+          .filter(el => el.tags && el.tags.name && !seen.has(el.tags.name) && seen.add(el.tags.name))
+          .map(el => ({
+            id: `osm-river-${el.id}`,
+            scope: "spot",
+            category: "Terrain",
+            title: `${el.tags.name} Crossing`,
+            hook: `Crossing the ${el.tags.name}`,
+            detail: "Auto-detected named river crossing along your track.",
+            point: [el.center ? el.center.lon : lon, el.center ? el.center.lat : lat],
+            isFallback: true
+          }));
+      } catch (e) {}
+    }
+
+    function evaluateAllDispatches() {
+      const plan = buildRoutePlan();
       const effCoord = getEffectiveCoord();
+      const coveredKm = (plan && effCoord) ? projectPointOntoRoute(effCoord, plan.coords, plan.cumDist).alongKm : 0;
+      const routeCorridorId = activeJourney ? classifyCorridor(activeJourney).id : null;
 
-      const matches = [];
-      curatedDispatches.forEach(d => {
-        let matched = false;
-        let reason = "";
-        let priority = 200;
+      const crossingNow = [];
+      const comingUp = [];
+      const passed = [];
+      const alongThisLine = [];
+      const stripPool = [];
 
-        if (effCoord && d.point) {
-          const dist = haversineKm(effCoord[0], effCoord[1], d.point[0], d.point[1]);
-          if (dist <= (d.radiusKm || 80)) {
-            matched = true;
-            reason = `Crossing now (~${Math.round(dist)} km)`;
-            priority = dist;
+      const activeBorder = updateStateBorderFlash(effCoord, coveredKm);
+      if (activeBorder) stripPool.push({ ...activeBorder, priorityRank: 0 });
+
+      const allItems = [...curatedDispatches, ...overpassRiverSpots];
+      for (const raw of allItems) {
+        const d = { ...raw, category: raw.category === "Kings" ? "History" : raw.category, scope: raw.scope || "region" };
+
+        // Strictly exclude off-corridor dispatches
+        const onCorridor = !routeCorridorId || !Array.isArray(d.corridors) || d.corridors.includes(routeCorridorId);
+        const nearTrack = (plan && d.point) ? distToCorridorKm(d.point, plan.coords) <= 35 : false;
+        if (!onCorridor && !nearTrack) continue;
+
+        if (d.scope === "corridor") {
+          alongThisLine.push({ ...d, status: "alongThisLine", sourceLabel: "Along This Line" });
+          continue;
+        }
+        if (!d.point) continue;
+
+        const alongKm = plan ? projectPointOntoRoute(d.point, plan.coords, plan.cumDist).alongKm : null;
+        const dist = effCoord ? haversineKm(effCoord[0], effCoord[1], d.point[0], d.point[1]) : null;
+        const st = dispatchTracker[d.id] || { minDist: Infinity, enteredAtKm: null, cleared: false };
+        if (dist !== null) st.minDist = Math.min(st.minDist, dist);
+
+        if (d.scope === "spot") {
+          if (dist !== null && dist <= 1.5) {
+            const card = { ...d, dist, status: "crossingNow", sourceLabel: "Crossing now" };
+            crossingNow.push(card);
+            stripPool.push({ ...card, priorityRank: d.isFallback ? 2 : 1 });
+          } else if (dist !== null && dist <= 5 && st.minDist > 1.5) {
+            const card = { ...d, dist, status: "comingUp", sourceLabel: `Approaching in ${dist.toFixed(1)} km` };
+            comingUp.push(card);
+            stripPool.push({ ...card, hook: `Approaching in ${dist.toFixed(1)} km — ${d.title}`, priorityRank: 2 });
+          } else if ((st.minDist <= 1.5 && dist > 2) || (alongKm !== null && effCoord && alongKm < coveredKm - 2)) {
+            st.cleared = true;
+            passed.push({ ...d, dist, status: "passed", sourceLabel: "Passed" });
+          } else {
+            const rem = (alongKm !== null && effCoord) ? Math.max(1, Math.round(alongKm - coveredKm)) : (dist ? Math.round(dist) : null);
+            comingUp.push({ ...d, dist, status: "comingUp", sourceLabel: rem ? `In ${rem} km` : "Coming Up" });
+          }
+        } else {
+          // region scope: fires once on entry for first 8 km, then retires from teaser strip
+          const entryR = Math.min(d.radiusKm || 60, 45);
+          if (dist !== null && dist <= entryR && st.enteredAtKm === null) {
+            st.enteredAtKm = coveredKm;
+          }
+          const inRegionKm = st.enteredAtKm !== null ? Math.abs(coveredKm - st.enteredAtKm) : Infinity;
+          if (inRegionKm <= 8) {
+            const card = { ...d, dist, status: "crossingNow", sourceLabel: "Entering region" };
+            crossingNow.push(card);
+            stripPool.push({ ...card, priorityRank: 3 });
+          } else if (st.enteredAtKm !== null || (alongKm !== null && effCoord && alongKm < coveredKm - 15)) {
+            passed.push({ ...d, dist, status: "passed", sourceLabel: "Passed" });
+          } else {
+            const rem = (alongKm !== null && effCoord) ? Math.max(1, Math.round(alongKm - coveredKm)) : null;
+            comingUp.push({ ...d, dist, status: "comingUp", sourceLabel: rem ? `In ${rem} km` : "Coming Up" });
           }
         }
+        dispatchTracker[d.id] = st;
+      }
 
-        if (!matched && routeCorridorId && Array.isArray(d.corridors) && d.corridors.includes(routeCorridorId)) {
-          matched = true;
-          reason = "Along your route";
-          priority = 200;
-        }
+      // Spot always overrides region on the teaser strip
+      const hasHighPriority = stripPool.some(s => s.priorityRank <= 2);
+      const finalStripPool = hasHighPriority ? stripPool.filter(s => s.priorityRank <= 2) : stripPool;
+      finalStripPool.sort((a, b) => a.priorityRank - b.priorityRank || (a.dist || 0) - (b.dist || 0));
 
-        if (!matched && routeCoords && d.point) {
-          const minD = distToCorridorKm(d.point, routeCoords);
-          if (minD <= 95) {
-            matched = true;
-            reason = "Along your track";
-            priority = 150 + minD;
-          }
-        }
-
-        if (matched) matches.push({ ...d, sourceLabel: reason, priority, isWiki: false });
-      });
-
-      return matches.sort((a, b) => a.priority - b.priority);
+      return {
+        stripWinner: finalStripPool[0] || null,
+        stripOverflow: Math.max(0, finalStripPool.length - 1),
+        crossingNow,
+        comingUp: comingUp.sort((a, b) => (a.dist || 9999) - (b.dist || 9999)),
+        passed,
+        alongThisLine
+      };
     }
 
     function updateCrossingTeaser() {
       const teaserEl = document.getElementById("crossingTeaser");
       const teaserText = document.getElementById("teaserText");
-      const teaserCta = document.getElementById("teaserCta");
+      const overflowEl = document.getElementById("teaserOverflow");
 
-      const crossingNow = getCurrentlyCrossingDispatches();
-      if (crossingNow.length > 0) {
+      const effCoord = getEffectiveCoord();
+      if (effCoord) maybeFetchOverpassRivers(effCoord);
+
+      const { stripWinner, stripOverflow } = evaluateAllDispatches();
+      if (stripWinner) {
         teaserEl.style.display = "flex";
-        teaserText.textContent = crossingNow[0].hook;
-        teaserCta.textContent = "Explore ›";
+        teaserEl.classList.toggle("border-flash", stripWinner.scope === "border");
+        teaserText.textContent = stripWinner.hook || stripWinner.title;
+        if (stripOverflow > 0) {
+          overflowEl.textContent = `+${stripOverflow}`;
+          overflowEl.style.display = "inline-block";
+        } else {
+          overflowEl.style.display = "none";
+        }
       } else {
         teaserEl.style.display = "none";
       }
     }
 
+    const BLOCKED_MEDIA_RE = /(flag|coat_of_arms|emblem|seal|locator|map|outline|chart|district|signature|autograph|icon|logo|\.svg$)/i;
+
+    function isWorthyWikiPhoto(category, thumb) {
+      if (!thumb || !thumb.source || (thumb.width || 0) < 350) return false;
+      if (BLOCKED_MEDIA_RE.test(thumb.source)) return false;
+      if (category === "People") return true; // Allows historical paintings, miniatures, busts
+      return ["Places", "Wildlife", "Culture", "Terrain", "Railways", "History"].includes(category);
+    }
+
     function isNoiseArticle(title, extract) {
       const t = title || "";
       const text = `${t} ${extract || ""}`;
-      if (/\b(school|college|university|institute|academy|hospital|clinic|metro station|assembly constituency|lok sabha|ward|fire|bombing|murder|attack|crash|riot|protest|eparchy|archeparchy|diocese)\b/i.test(t)) return true;
-      if (/\b(residential colony|commercial complex|senior secondary|legislative assembly constituency|budget hotel)\b/i.test(text)) return true;
+      if (/\b(school|college|university|institute|academy|hospital|clinic|metro station|assembly constituency|lok sabha|ward|fire|bombing|murder|attack|crash|riot|protest|eparchy|diocese|tehsil|taluka|mandal|block|subdistrict|census town|gram panchayat)\b/i.test(t)) return true;
+      if (/\b(is a village in|is a census town|is a tehsil|is a community development block|residential colony|legislative assembly constituency)\b/i.test(text)) return true;
       return false;
     }
 
@@ -2599,18 +2737,15 @@
       const full = `${t} ${extract || ""}`;
 
       if (/\b(railway|junction|viaduct|locomotive|rail bridge|railways)\b/i.test(t)) return "Railways";
-      if (/\b(temple|mandir|masjid|mosque|gurudwara|church|shrine|museum|park|garden|zoo|monument|memorial|tomb|mausoleum|fort|qila|palace|mahal|ghat|bazaar|baoli|stepwell|observatory|planetarium|gate|minar|tower|ashram|stupa|caves|place|bhavan|bhawan|sabha|house|circle|chowk)\b/i.test(t)) return "Places";
-      if (/\b(river|hill|hills|plateau|lake|dam|waterfall|forest|mountain|valley|pass|doab|canal|wildlife|sanctuary|national park|ridge)\b/i.test(t)) return "Terrain";
-      if (/\b(battle|dynasty|empire|kingdom|sultanate|rebellion|siege)\b/i.test(t)) return "Kings";
-      if (/\b(grand trunk|silk road|silk route|dakshinapatha|uttarapatha|port|expressway|corridor)\b/i.test(t)) return "Trade";
+      if (/\b(wildlife|sanctuary|national park|tiger reserve|bird sanctuary|gharial|dolphin|flamingo|bustard|barasingha|rhino|elephant)\b/i.test(full)) return "Wildlife";
+      if (/\b(poet|saint|freedom fighter|emperor|queen|king|ruler|writer|author|singer|musician|philosopher|born in)\b/i.test(full)) return "People";
+      if (/\b(temple|mandir|masjid|mosque|gurudwara|church|shrine|museum|monument|memorial|tomb|mausoleum|fort|qila|palace|mahal|ghat|baoli|stepwell|observatory|gate|minar|ashram|stupa|caves)\b/i.test(t)) return "Places";
+      if (/\b(river|hill|hills|plateau|lake|dam|waterfall|forest|mountain|valley|pass|doab|ridge|ravine|soil|alluvial|basalt)\b/i.test(t)) return "Terrain";
+      if (/\b(battle|dynasty|empire|kingdom|sultanate|rebellion|siege|uprising)\b/i.test(full)) return "History";
+      if (/\b(grand trunk|silk road|dakshinapatha|uttarapatha|port|textile|silk|attar|diamond|spice|trade route)\b/i.test(full)) return "Trade";
+      if (/\b(festival|cuisine|sweet|dance|music|dialect|bhasha|handloom|craft|filigree)\b/i.test(full)) return "Culture";
 
-      if (/\b(tourist attraction|heritage site|unesco|pilgrimage|place of worship|monument|museum|public park|fortress|landmark|war memorial)\b/i.test(full)) return "Places";
-      if (/\b(railway station|railway line|locomotive|indian railways)\b/i.test(full)) return "Railways";
-      if (/\b(battle|kingdom|empire|dynasty|sultan|mughal|maharaja|nawab|british raj)\b/i.test(full)) return "Kings";
-      if (/\b(river|plateau|mountain range|wildlife sanctuary|watershed|tributary)\b/i.test(full)) return "Terrain";
-      if (/\b(trade route|caravan|sarai|historic road|grand trunk|commercial hub|financial centre)\b/i.test(full)) return "Trade";
-
-      return "Culture";
+      return null; // Discard uncategorized articles instead of dumping into Culture
     }
 
     async function fetchNearbyWikipedia() {
@@ -2618,7 +2753,7 @@
       if (!effCoord) return;
       const [lon, lat] = effCoord;
       try {
-        const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&prop=extracts|coordinates|info&inprop=url&exintro=1&explaintext=1&exsentences=3&ggscoord=${lat}|${lon}&ggsradius=10000&ggslimit=50&format=json&origin=*`;
+        const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&prop=extracts|coordinates|info|pageimages&inprop=url&pithumbsize=600&exintro=1&explaintext=1&exsentences=3&ggscoord=${lat}|${lon}&ggsradius=10000&ggslimit=50&format=json&origin=*`;
         const res = await fetch(wikiUrl);
         const data = await res.json();
         const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
@@ -2626,22 +2761,25 @@
         liveWikiDispatches = pages
           .filter(p => p.extract && p.extract.trim().length > 80 && !isNoiseArticle(p.title, p.extract))
           .map(p => {
-            const pCoord = p.coordinates && p.coordinates[0] ? p.coordinates[0] : null;
-            const dist = pCoord ? haversineKm(lon, lat, pCoord.lon, pCoord.lat) : null;
+            const category = classifyWikiCategory(p.title, p.extract);
+            if (!category) return null;
+            const landmarkBoost = /\b(unesco|world heritage|national park|fort|stupa|bridge|sanctuary|temple)\b/i.test(p.extract) ? 8000 : 0;
+            const photoUrl = isWorthyWikiPhoto(category, p.thumbnail) ? p.thumbnail.source : null;
             return {
               id: `wiki-${p.pageid}`,
-              category: classifyWikiCategory(p.title, p.extract),
+              category,
               title: p.title,
-              hook: `${p.title}${dist !== null ? ` — ${dist.toFixed(1)} km away` : ""}`,
+              hook: p.title,
               detail: p.extract.trim(),
               wiki: p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`,
+              photoUrl,
               isWiki: true,
-              distKm: dist,
-              notability: p.length || 0
+              importance: (p.length || 0) + landmarkBoost
             };
           })
-          .sort((a, b) => b.notability - a.notability)
-          .slice(0, 15);
+          .filter(Boolean)
+          .sort((a, b) => b.importance - a.importance)
+          .slice(0, 12);
       } catch (err) {}
     }
 
@@ -2652,6 +2790,9 @@
         document.getElementById("fullscreenChartBtn").textContent = "⛶ Full Screen";
         document.body.style.overflow = "";
       }
+      activeExploreTab = "now"; // Always open straight to Now
+      document.querySelectorAll(".explore-tab").forEach(b => b.classList.toggle("active", b.dataset.etab === "now"));
+
       const card = document.getElementById("dispatchesCard");
       const feed = document.getElementById("dispatchesFeed");
       card.style.display = "block";
@@ -2664,41 +2805,83 @@
       renderDispatches();
     }
 
+    document.getElementById("exploreTabSwitch").addEventListener("click", e => {
+      const btn = e.target.closest(".explore-tab");
+      if (!btn) return;
+      activeExploreTab = btn.dataset.etab;
+      document.querySelectorAll(".explore-tab").forEach(b => b.classList.toggle("active", b === btn));
+      renderDispatches();
+    });
+
+    function renderCardHtml(item, pinnedIds, statusClass = "") {
+      const isPinned = pinnedIds.has(item.id);
+      const imgHtml = item.photoUrl
+        ? `<img class="dispatch-img ${item.category === "People" ? "portrait" : ""}" src="${escapeHtml(item.photoUrl)}" alt="${escapeHtml(item.title || "")}" loading="lazy" onerror="this.remove()" />`
+        : "";
+      return `
+        <div class="dispatch-card ${item.isWiki ? "wiki-card" : ""} ${statusClass}">
+          <div class="dispatch-top">
+            <span class="cat-tag cat-${escapeHtml(item.category)}">${escapeHtml(item.category)}</span>
+            <span class="dispatch-source">${escapeHtml(item.isWiki ? "Live Wikipedia" : (item.sourceLabel || "Route Dispatch"))}</span>
+          </div>
+          ${imgHtml}
+          <div class="dispatch-hook">${escapeHtml(item.hook || item.title)}</div>
+          <div class="dispatch-detail">${escapeHtml(item.detail || "")}</div>
+          <div class="dispatch-actions">
+            ${item.wiki ? `<a class="wiki-link" href="${escapeHtml(item.wiki)}" target="_blank" rel="noopener">Read on Wikipedia ↗</a>` : `<span></span>`}
+            <button class="btn ${isPinned ? "btn-secondary" : "btn-outline"} btn-sm" data-pin-id="${escapeHtml(item.id)}">
+              ${isPinned ? "Pinned ✓" : "Pin to Journey"}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     function renderDispatches() {
       const feed = document.getElementById("dispatchesFeed");
-      const routeCurated = getAllRouteDispatches();
-      const combined = [...liveWikiDispatches, ...routeCurated];
+      const ev = evaluateAllDispatches();
+      const filterFn = arr => activeDispatchCat === "All" ? arr : arr.filter(i => i.category === activeDispatchCat);
 
-      const filtered = activeDispatchCat === "All"
-        ? combined
-        : combined.filter(item => item.category === activeDispatchCat);
+      const crossing = filterFn(ev.crossingNow);
+      const wiki = filterFn(liveWikiDispatches);
+      const line = filterFn(ev.alongThisLine);
+      const ahead = filterFn(ev.comingUp);
+      const passed = filterFn(ev.passed);
 
-      if (filtered.length === 0) {
-        feed.innerHTML = `<div class="empty">No ${activeDispatchCat} facts found for this stretch yet.</div>`;
-        return;
-      }
+      // Update switcher counts
+      const aheadBtn = document.querySelector('.explore-tab[data-etab="ahead"]');
+      const passedBtn = document.querySelector('.explore-tab[data-etab="passed"]');
+      if (aheadBtn) aheadBtn.textContent = `Ahead (${ahead.length})`;
+      if (passedBtn) passedBtn.textContent = `Passed (${passed.length})`;
 
       const pinnedIds = new Set((activeJourney && activeJourney.pins ? activeJourney.pins : []).map(p => p.id));
+      let html = "";
 
-      feed.innerHTML = filtered.map(item => {
-        const isPinned = pinnedIds.has(item.id);
-        return `
-          <div class="dispatch-card ${item.isWiki ? "wiki-card" : ""}">
-            <div class="dispatch-top">
-              <span class="cat-tag cat-${escapeHtml(item.category)}">${escapeHtml(item.category)}</span>
-              <span class="dispatch-source">${escapeHtml(item.isWiki ? "Live Wikipedia" : (item.sourceLabel || "Route Dispatch"))}</span>
-            </div>
-            <div class="dispatch-hook">${escapeHtml(item.hook)}</div>
-            <div class="dispatch-detail">${escapeHtml(item.detail)}</div>
-            <div class="dispatch-actions">
-              ${item.wiki ? `<a class="wiki-link" href="${escapeHtml(item.wiki)}" target="_blank" rel="noopener">Read on Wikipedia ↗</a>` : `<span></span>`}
-              <button class="btn ${isPinned ? "btn-secondary" : "btn-outline"} btn-sm" data-pin-id="${escapeHtml(item.id)}">
-                ${isPinned ? "Pinned ✓" : "Pin to Journey"}
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("");
+      if (activeExploreTab === "now") {
+        if (crossing.length) {
+          html += `<div class="status-heading status-crossing"><span class="live-dot"></span>Crossing Now (${crossing.length})</div>`;
+          html += crossing.map(i => renderCardHtml(i, pinnedIds, "status-crossing-card")).join("");
+        }
+        if (wiki.length) {
+          html += `<div class="status-heading status-ahead">Nearby Highlights (${wiki.length})</div>`;
+          html += wiki.map(i => renderCardHtml(i, pinnedIds, "")).join("");
+        }
+        if (line.length) {
+          html += `<div class="status-heading status-line">Along This Line (${line.length})</div>`;
+          html += line.map(i => renderCardHtml(i, pinnedIds, "status-line-card")).join("");
+        }
+        if (!html) html = `<div class="empty">No active ${activeDispatchCat} facts right outside right now. Check Ahead to preview what's coming.</div>`;
+      } else if (activeExploreTab === "ahead") {
+        html = ahead.length
+          ? `<div class="status-heading status-ahead">Coming Up (${ahead.length})</div>` + ahead.map(i => renderCardHtml(i, pinnedIds, "status-ahead-card")).join("")
+          : `<div class="empty">No upcoming ${activeDispatchCat} dispatches left on this corridor.</div>`;
+      } else {
+        html = passed.length
+          ? `<div class="status-heading status-passed">Passed (${passed.length})</div>` + passed.map(i => renderCardHtml(i, pinnedIds, "status-passed-card")).join("")
+          : `<div class="empty">No ${activeDispatchCat} dispatches passed yet.</div>`;
+      }
+
+      feed.innerHTML = html;
     }
 
     function setMovingMode(isMoving) {
