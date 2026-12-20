@@ -643,13 +643,93 @@
       background: #e2e8f0;
       color: #1e293b;
     }
-    .cat-Kings { background: #fee2e2; color: #991b1b; }
-    .cat-Trade { background: #fef3c7; color: #92400e; }
-    .cat-Railways { background: #dbeafe; color: #1e40af; }
-    .cat-Terrain { background: #dcfce7; color: #166534; }
-    .cat-Culture { background: #f3e8ff; color: #6b21a8; }
-    .cat-Places { background: #e0f2fe; color: #0369a1; }
+    /* Overhauled Teaser Strip + Overflow Badge */
+    .teaser-strip { border-left-color: #d97706; }
+    .teaser-strip.border-flash {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      border-left-color: #2563eb;
+    }
+    .teaser-line { flex: 1; }
+    .teaser-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .teaser-overflow {
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: #d97706;
+      color: #ffffff;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
 
+    /* Explore Now / Ahead / Passed Switcher */
+    .explore-switch { display: flex; gap: 6px; margin-bottom: 12px; }
+    .explore-tab {
+      flex: 1;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .explore-tab[data-etab="now"].active { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+    .explore-tab[data-etab="ahead"].active { background: #e0f2fe; color: #075985; border-color: #38bdf8; }
+    .explore-tab[data-etab="passed"].active { background: #f1f5f9; color: #334155; border-color: #94a3b8; }
+
+    /* Status Section Headers & Card Accents */
+    .status-heading {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 5px 10px;
+      border-radius: 6px;
+      margin: 12px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .status-crossing { background: #fef3c7; color: #92400e; }
+    .status-ahead { background: #e0f2fe; color: #075985; }
+    .status-passed { background: #f1f5f9; color: #475569; }
+    .status-line { background: #f5efe6; color: #7c5a38; }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #d97706;
+      animation: pulsePointer 1.6s infinite;
+    }
+    .dispatch-card.status-crossing-card { border-left-color: #d97706; background: #fffdf7; }
+    .dispatch-card.status-ahead-card { border-left-color: #0284c7; }
+    .dispatch-card.status-passed-card { border-left-color: #64748b; opacity: 0.82; }
+    .dispatch-card.status-line-card { border-left-color: #b08968; background: #fdfbf7; }
+
+    /* Category Handle Colors (Curated + Wikipedia) */
+    .cat-Places   { background: #ccfbf1; color: #0f766e; }
+    .cat-History  { background: #ffedd5; color: #9a3412; }
+    .cat-Trade    { background: #fef3c7; color: #92400e; }
+    .cat-Railways { background: #fee2e2; color: #b91c1c; }
+    .cat-Terrain  { background: #efe6dd; color: #6b4423; }
+    .cat-Wildlife { background: #dcfce7; color: #166534; }
+    .cat-Culture  { background: #ffedd5; color: #c2410c; }
+    .cat-People   { background: #e0e7ff; color: #3730a3; }
+
+    /* Worthy Wikipedia / Card Photos */
+    .dispatch-img {
+      width: 100%;
+      max-height: 190px;
+      object-fit: cover;
+      object-position: center;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      display: block;
+      background: #f1f5f9;
+    }
+    .dispatch-img.portrait { object-position: top; max-height: 230px; }
     .dispatch-source { font-size: 0.74rem; color: #64748b; }
     .dispatch-hook {
       font-size: 0.98rem;
