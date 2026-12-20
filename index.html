@@ -650,16 +650,10 @@
       border-color: #93c5fd;
       border-left-color: #2563eb;
     }
-    .teaser-line { flex: 1; }
+    .teaser-line { flex: 1; transition: opacity 0.35s ease; }
+    .teaser-line.fading { opacity: 0; }
     .teaser-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .teaser-overflow {
-      font-size: 0.74rem;
-      font-weight: 800;
-      background: #d97706;
-      color: #ffffff;
-      padding: 2px 7px;
-      border-radius: 999px;
-    }
+    .teaser-overflow { display: none; }
 
     /* Explore Now / Ahead / Passed Switcher */
     .explore-switch { display: flex; gap: 6px; margin-bottom: 12px; }
@@ -2697,15 +2691,18 @@
           }
         } else {
           // region scope: fires once on entry for first 8 km, then retires from teaser strip
-          const entryR = Math.min(d.radiusKm || 60);
+          // Smart radius: macro-regions get up to 55 km; city/town entries cap at 25 km
+          const isMacroRegion = /\b(belt|plateau|valley|plains|doab|coast|corridor|ghats|hills|basin|delta|traps|ravines|heartland|region|desert|forest)\b/i.test(`${d.title} ${d.hook}`);
+          const maxAllowedR = isMacroRegion ? 55 : 25;
+          const entryR = Math.min(d.radiusKm || maxAllowedR, maxAllowedR);
           if (dist !== null && dist <= entryR && st.enteredAtKm === null) {
             st.enteredAtKm = coveredKm;
           }
           const inRegionKm = st.enteredAtKm !== null ? Math.abs(coveredKm - st.enteredAtKm) : Infinity;
           if (inRegionKm <= 8) {
-            const card = { ...d, dist, status: "crossingNow", sourceLabel: "Entering region" };
+            const card = { ...d, dist, status: "crossingNow", sourceLabel: isMacroRegion ? "Entering region" : "Passing through" };
             crossingNow.push(card);
-            stripPool.push({ ...card, priorityRank: 3 });
+            stripPool.push({ ...card, priorityRank: isMacroRegion ? 3 : 2.5 });
           } else if (st.enteredAtKm !== null || (alongKm !== null && effCoord && alongKm < coveredKm - 15)) {
             passed.push({ ...d, dist, status: "passed", sourceLabel: "Passed" });
           } else {
@@ -2723,6 +2720,7 @@
 
       return {
         stripWinner: finalStripPool[0] || null,
+        stripItems: finalStripPool,
         stripOverflow: Math.max(0, finalStripPool.length - 1),
         crossingNow,
         comingUp: comingUp.sort((a, b) => (a.dist || 9999) - (b.dist || 9999)),
@@ -2731,27 +2729,64 @@
       };
     }
 
-    function updateCrossingTeaser() {
+   let teaserCycleItems = [];
+    let teaserCycleKey = "";
+    let teaserCycleIdx = 0;
+    let teaserCycleTimer = null;
+
+    function showTeaserItem(item, animate = false) {
       const teaserEl = document.getElementById("crossingTeaser");
       const teaserText = document.getElementById("teaserText");
+      if (!item) return;
+
+      const apply = () => {
+        teaserEl.classList.toggle("border-flash", item.scope === "border");
+        teaserText.textContent = item.hook || item.title;
+        teaserText.classList.remove("fading");
+      };
+
+      if (animate) {
+        teaserText.classList.add("fading");
+        setTimeout(apply, 320);
+      } else {
+        apply();
+      }
+    }
+
+    function updateCrossingTeaser() {
+      const teaserEl = document.getElementById("crossingTeaser");
       const overflowEl = document.getElementById("teaserOverflow");
+      if (overflowEl) overflowEl.style.display = "none";
 
       const effCoord = getEffectiveCoord();
       if (effCoord) maybeFetchOverpassRivers(effCoord);
 
-      const { stripWinner, stripOverflow } = evaluateAllDispatches();
-      if (stripWinner) {
-        teaserEl.style.display = "flex";
-        teaserEl.classList.toggle("border-flash", stripWinner.scope === "border");
-        teaserText.textContent = stripWinner.hook || stripWinner.title;
-        if (stripOverflow > 0) {
-          overflowEl.textContent = `+${stripOverflow}`;
-          overflowEl.style.display = "inline-block";
-        } else {
-          overflowEl.style.display = "none";
-        }
-      } else {
+      const { stripItems } = evaluateAllDispatches();
+      if (!stripItems || stripItems.length === 0) {
         teaserEl.style.display = "none";
+        if (teaserCycleTimer) { clearInterval(teaserCycleTimer); teaserCycleTimer = null; }
+        teaserCycleItems = [];
+        teaserCycleKey = "";
+        return;
+      }
+
+      teaserEl.style.display = "flex";
+      const newKey = stripItems.map(i => i.id).join("|");
+
+      if (newKey !== teaserCycleKey) {
+        teaserCycleKey = newKey;
+        teaserCycleItems = stripItems;
+        teaserCycleIdx = 0;
+        if (teaserCycleTimer) { clearInterval(teaserCycleTimer); teaserCycleTimer = null; }
+
+        showTeaserItem(teaserCycleItems[0], false);
+
+        if (teaserCycleItems.length > 1) {
+          teaserCycleTimer = setInterval(() => {
+            teaserCycleIdx = (teaserCycleIdx + 1) % teaserCycleItems.length;
+            showTeaserItem(teaserCycleItems[teaserCycleIdx], true);
+          }, 4500);
+        }
       }
     }
 
@@ -2790,17 +2825,68 @@
       return null;
     }
 
+    function getCleanCityName(stationLabel) {
+      if (!stationLabel) return "";
+      let name = stationLabel
+        .replace(/\([^)]*\)/g, "")
+        .replace(/\b(Jn|Junction|Cantt|Cantonment|Central|Terminus|Road|City|Town|Dham|Station|East|West|North|South|New)\b/gi, "")
+        .trim();
+      const aliases = {
+        "Banaras": "Varanasi",
+        "Prayagraj": "Allahabad",
+        "Pt. DD Upadhyaya": "Varanasi",
+        "Rani Kamalapati": "Bhopal",
+        "Howrah": "Kolkata",
+        "Secunderabad": "Hyderabad"
+      };
+      return aliases[name] || name;
+    }
+
+    async function fetchNotablePeople(cityName) {
+      if (!cityName || cityName.length < 3) return [];
+      try {
+        const q = encodeURIComponent(`incategory:"People from ${cityName}"`);
+        const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${q}&gsrlimit=12&prop=extracts|pageimages|info&inprop=url&pithumbsize=500&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
+
+        return pages
+          .filter(p => p.extract && p.extract.trim().length > 60 && !/^(List of|Category:)/i.test(p.title))
+          .map(p => ({
+            id: `wiki-person-${p.pageid}`,
+            category: "People",
+            title: p.title,
+            hook: `${p.title} (${cityName})`,
+            detail: p.extract.trim(),
+            wiki: p.fullurl || `https://en.wikipedia.org/?curid=${p.pageid}`,
+            photoUrl: isWorthyWikiPhoto("People", p.thumbnail) ? p.thumbnail.source : null,
+            isWiki: true,
+            importance: (p.length || 0) + 12000 // Priority boost for notable local figures
+          }))
+          .sort((a, b) => b.importance - a.importance)
+          .slice(0, 6);
+      } catch (e) {
+        return [];
+      }
+    }
+
     async function fetchNearbyWikipedia() {
       const effCoord = getEffectiveCoord();
       if (!effCoord) return;
       const [lon, lat] = effCoord;
+      const cityName = getCleanCityName(lastKnownStation);
+
       try {
         const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&prop=extracts|coordinates|info|pageimages&inprop=url&pithumbsize=600&exintro=1&explaintext=1&exsentences=3&ggscoord=${lat}|${lon}&ggsradius=10000&ggslimit=50&format=json&origin=*`;
-        const res = await fetch(wikiUrl);
-        const data = await res.json();
-        const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
 
-        liveWikiDispatches = pages
+        const [geoRes, peopleList] = await Promise.all([
+          fetch(wikiUrl).then(r => r.json()).catch(() => ({})),
+          fetchNotablePeople(cityName)
+        ]);
+
+        const pages = geoRes.query && geoRes.query.pages ? Object.values(geoRes.query.pages) : [];
+        const geoItems = pages
           .filter(p => p.extract && p.extract.trim().length > 60 && !isNoiseArticle(p.title, p.extract))
           .map(p => {
             const category = classifyWikiCategory(p.title, p.extract, p.length || 0);
@@ -2821,7 +2907,13 @@
           })
           .filter(Boolean)
           .sort((a, b) => b.importance - a.importance)
-          .slice(0, 18);
+          .slice(0, 15);
+
+        const seen = new Set();
+        liveWikiDispatches = [...peopleList, ...geoItems]
+          .filter(item => !seen.has(item.title) && seen.add(item.title))
+          .sort((a, b) => b.importance - a.importance)
+          .slice(0, 20);
       } catch (err) {}
     }
 
