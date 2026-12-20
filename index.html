@@ -1169,9 +1169,12 @@
 
       <!-- Single-Line Crossing Teaser (Only appears when you physically reach a historical zone) -->
       <div id="crossingTeaser" class="teaser-strip" style="display:none;">
-        <div class="teaser-line" id="teaserText"></div>
+      <div class="teaser-line" id="teaserText"></div>
+      <div class="teaser-right">
+        <span class="teaser-overflow" id="teaserOverflow" style="display:none;"></span>
         <div class="teaser-cta" id="teaserCta">Explore ›</div>
       </div>
+    </div>
 
       <!-- Compact-to-Fullscreen Route Chart + Live Map Card -->
       <div class="card route-card" id="routeChartCard">
@@ -1207,15 +1210,22 @@
             <h2 style="margin-bottom:0;">Explore Route &amp; Nearby</h2>
             <button class="btn btn-secondary btn-sm" id="closeDispatchesBtn">Hide</button>
           </div>
-          <div class="filter-pills" id="dispatchFilters">
-            <button class="filter-pill active" data-cat="All">All</button>
-            <button class="filter-pill" data-cat="Places">Places to Visit</button>
-            <button class="filter-pill" data-cat="Kings">Kings</button>
-            <button class="filter-pill" data-cat="Trade">Trade</button>
-            <button class="filter-pill" data-cat="Railways">Railways</button>
-            <button class="filter-pill" data-cat="Terrain">Terrain</button>
-            <button class="filter-pill" data-cat="Culture">Culture</button>
-          </div>
+          <div class="explore-switch" id="exploreTabSwitch">
+          <button type="button" class="explore-tab active" data-etab="now">Now</button>
+          <button type="button" class="explore-tab" data-etab="ahead">Ahead (0)</button>
+          <button type="button" class="explore-tab" data-etab="passed">Passed (0)</button>
+        </div>
+        <div class="filter-pills" id="dispatchFilters">
+          <button class="filter-pill active" data-cat="All">All</button>
+          <button class="filter-pill" data-cat="Places">Places</button>
+          <button class="filter-pill" data-cat="History">History</button>
+          <button class="filter-pill" data-cat="Trade">Trade</button>
+          <button class="filter-pill" data-cat="Railways">Railways</button>
+          <button class="filter-pill" data-cat="Terrain">Terrain</button>
+          <button class="filter-pill" data-cat="Wildlife">Wildlife</button>
+          <button class="filter-pill" data-cat="Culture">Culture</button>
+          <button class="filter-pill" data-cat="People">People</button>
+        </div>
           <div id="dispatchesFeed">
             <div class="empty">Tap Explore to load nearby landmarks and route history.</div>
           </div>
