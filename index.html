@@ -1091,6 +1091,45 @@
       margin-bottom: 6px;
       font-size: 0.84rem;
     }
+    /* Mobile PWA Install Banner */
+    .install-banner {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 14px;
+      z-index: 2500;
+      background: #0f223d;
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .install-banner.show { display: flex; }
+    .install-banner-text {
+      font-size: 0.84rem;
+      line-height: 1.35;
+    }
+    .install-banner-text strong { display: block; font-size: 0.9rem; margin-bottom: 2px; }
+    .install-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .install-close {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -1389,6 +1428,16 @@
     </div>
   </div>
 
+  <div id="installBanner" class="install-banner" role="dialog" aria-label="Install RaiLog">
+    <div class="install-banner-text" id="installBannerText">
+      <strong>Install RaiLog</strong>
+      Add to your home screen for quick offline access.
+    </div>
+    <div class="install-banner-actions">
+      <button type="button" class="btn btn-accent btn-sm" id="installAppBtn">Install</button>
+      <button type="button" class="install-close" id="dismissInstallBtn" aria-label="Dismiss">&times;</button>
+    </div>
+  </div>
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
@@ -4517,6 +4566,61 @@
     loadHalts();
     loadStations();
     loadTrains();
+
+    // =========================================
+    // ONE-TIME MOBILE PWA INSTALL PROMPT
+    // =========================================
+    (function setupInstallPrompt() {
+      const banner = document.getElementById("installBanner");
+      const textEl = document.getElementById("installBannerText");
+      const installBtn = document.getElementById("installAppBtn");
+      const dismissBtn = document.getElementById("dismissInstallBtn");
+
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 768;
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const alreadyHandled = localStorage.getItem("railog_installed") === "1" || localStorage.getItem("railog_install_dismissed") === "1";
+
+      if (!isMobile || isStandalone || alreadyHandled) return;
+
+      let deferredPrompt = null;
+
+      // Android / Chrome native 1-tap install
+      window.addEventListener("beforeinstallprompt", e => {
+        e.preventDefault();
+        deferredPrompt = e;
+        banner.classList.add("show");
+      });
+
+      installBtn.addEventListener("click", async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === "accepted") {
+          localStorage.setItem("railog_installed", "1");
+        }
+        deferredPrompt = null;
+        banner.classList.remove("show");
+      });
+
+      window.addEventListener("appinstalled", () => {
+        localStorage.setItem("railog_installed", "1");
+        banner.classList.remove("show");
+      });
+
+      dismissBtn.addEventListener("click", () => {
+        localStorage.setItem("railog_install_dismissed", "1");
+        banner.classList.remove("show");
+      });
+
+      // iPhone Safari fallback (Safari never fires beforeinstallprompt)
+      const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+      if (isIos && isSafari) {
+        installBtn.style.display = "none";
+        textEl.innerHTML = `<strong>Install RaiLog</strong>Tap <b>Share</b> then <b>Add to Home Screen</b>.`;
+        banner.classList.add("show");
+      }
+    })();
   </script>
 </body>
 </html>
