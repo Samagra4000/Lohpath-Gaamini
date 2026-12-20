@@ -2723,20 +2723,22 @@
       return false;
     }
 
-    function classifyWikiCategory(title, extract) {
+    function classifyWikiCategory(title, extract, pageLength = 0) {
       const t = title || "";
       const full = `${t} ${extract || ""}`;
 
-      if (/\b(railway|junction|viaduct|locomotive|rail bridge|railways)\b/i.test(t)) return "Railways";
-      if (/\b(wildlife|sanctuary|national park|tiger reserve|bird sanctuary|gharial|dolphin|flamingo|bustard|barasingha|rhino|elephant)\b/i.test(full)) return "Wildlife";
-      if (/\b(poet|saint|freedom fighter|emperor|queen|king|ruler|writer|author|singer|musician|philosopher|born in)\b/i.test(full)) return "People";
-      if (/\b(temple|mandir|masjid|mosque|gurudwara|church|shrine|museum|monument|memorial|tomb|mausoleum|fort|qila|palace|mahal|ghat|baoli|stepwell|observatory|gate|minar|ashram|stupa|caves)\b/i.test(t)) return "Places";
-      if (/\b(river|hill|hills|plateau|lake|dam|waterfall|forest|mountain|valley|pass|doab|ridge|ravine|soil|alluvial|basalt)\b/i.test(t)) return "Terrain";
-      if (/\b(battle|dynasty|empire|kingdom|sultanate|rebellion|siege|uprising)\b/i.test(full)) return "History";
-      if (/\b(grand trunk|silk road|dakshinapatha|uttarapatha|port|textile|silk|attar|diamond|spice|trade route)\b/i.test(full)) return "Trade";
-      if (/\b(festival|cuisine|sweet|dance|music|dialect|bhasha|handloom|craft|filigree)\b/i.test(full)) return "Culture";
+      if (/\b(railway|junction|viaduct|locomotive|rail bridge|railways|station|metro|train)\b/i.test(t)) return "Railways";
+      if (/\b(wildlife|sanctuary|national park|tiger reserve|bird sanctuary|biosphere|gharial|dolphin|flamingo|bustard|barasingha|rhino|elephant|zoo|botanical)\b/i.test(full)) return "Wildlife";
+      if (/\b(poet|saint|freedom fighter|emperor|queen|king|ruler|writer|author|singer|musician|philosopher|revolutionary|born in|politician|reformer)\b/i.test(full)) return "People";
+      if (/\b(temple|mandir|masjid|mosque|gurudwara|church|shrine|museum|monument|memorial|tomb|mausoleum|fort|qila|palace|mahal|ghat|baoli|stepwell|observatory|gate|minar|ashram|stupa|caves|garden|park|bazaar|chowk|cantonment|ruins|archaeological|unesco|heritage)\b/i.test(full)) return "Places";
+      if (/\b(river|hill|hills|plateau|lake|dam|barrage|waterfall|forest|mountain|valley|pass|doab|ridge|ravine|soil|alluvial|basalt|gorge|estuary|lagoon|island|canal)\b/i.test(full)) return "Terrain";
+      if (/\b(battle|dynasty|empire|kingdom|sultanate|rebellion|siege|uprising|ancient|century|founded|capital|mughal|maurya|gupta|maratha|rajput|british raj|nawab)\b/i.test(full)) return "History";
+      if (/\b(grand trunk|silk road|dakshinapatha|uttarapatha|port|textile|silk|attar|diamond|spice|trade|industrial|market|handloom|cotton|steel|coal)\b/i.test(full)) return "Trade";
+      if (/\b(festival|cuisine|sweet|dance|music|dialect|bhasha|craft|filigree|art|literature|university|library|theatre)\b/i.test(full)) return "Culture";
 
-      return null; // Discard uncategorized articles instead of dumping into Culture
+      // Keep genuinely notable cities/landmarks that passed the noise filter
+      if (pageLength >= 4500) return "Places";
+      return null;
     }
 
     async function fetchNearbyWikipedia() {
@@ -2750,11 +2752,11 @@
         const pages = data.query && data.query.pages ? Object.values(data.query.pages) : [];
 
         liveWikiDispatches = pages
-          .filter(p => p.extract && p.extract.trim().length > 80 && !isNoiseArticle(p.title, p.extract))
+          .filter(p => p.extract && p.extract.trim().length > 60 && !isNoiseArticle(p.title, p.extract))
           .map(p => {
-            const category = classifyWikiCategory(p.title, p.extract);
+            const category = classifyWikiCategory(p.title, p.extract, p.length || 0);
             if (!category) return null;
-            const landmarkBoost = /\b(unesco|world heritage|national park|fort|stupa|bridge|sanctuary|temple)\b/i.test(p.extract) ? 8000 : 0;
+            const landmarkBoost = /\b(unesco|world heritage|national park|fort|stupa|bridge|sanctuary|temple|palace|tomb|river)\b/i.test(p.extract) ? 8000 : 0;
             const photoUrl = isWorthyWikiPhoto(category, p.thumbnail) ? p.thumbnail.source : null;
             return {
               id: `wiki-${p.pageid}`,
@@ -2770,7 +2772,7 @@
           })
           .filter(Boolean)
           .sort((a, b) => b.importance - a.importance)
-          .slice(0, 12);
+          .slice(0, 18);
       } catch (err) {}
     }
 
