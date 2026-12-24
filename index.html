@@ -1648,13 +1648,20 @@
     }
     rebuildStationIndex();
 
-    async function loadDispatches() {
+   async function loadDispatches() {
       try {
         const res = await fetch("dispatches.json");
         if (!res.ok) throw new Error("Missing dispatches.json");
         curatedDispatches = await res.json();
       } catch (err) {
         curatedDispatches = [];
+      }
+      try {
+        const resX = await fetch("crossings.json");
+        if (!resX.ok) throw new Error("Missing crossings.json");
+        offlineCrossings = await resX.json();
+      } catch (err) {
+        offlineCrossings = [];
       }
       renderCompanion();
     }
