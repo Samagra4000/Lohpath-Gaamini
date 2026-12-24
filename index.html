@@ -2622,8 +2622,13 @@ function formatFeatureText(item, windowSide) {
       return { title: n || "Tea & Coffee Estates", hook: n ? `Along ${n}` : "Along Tea & Coffee Estates" };
     case "desert":
       return { title: n || "Arid Stretch", hook: n ? `Along ${n}` : "Along Arid Stretch" };
-    case "ghat":
-      return { title: n || "Ghat Section", hook: n ? `Through ${n}` : "Through a Ghat Section" };
+  case "ghat": {
+      const genericGhat = !n || /high-curvature|siding|track\s*\d|site\d|bypass/i.test(n);
+      return {
+        title: genericGhat ? "Ghat Section" : n,
+        hook: genericGhat ? "Through a winding ghat section" : `Through ${n}`
+      };
+    }
     case "waterfall":
       return { title: n || "Waterfall", hook: (n ? `Passing ${n}` : "Passing Waterfall") + sideNote };
     case "peak": {
