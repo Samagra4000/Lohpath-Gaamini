@@ -2612,30 +2612,30 @@
       return borderState.flash;
     }
 
-    async function maybeFetchOverpassRivers(effCoord) {
-      if (!effCoord) return;
-      if (lastRiverQueryCoord && haversineKm(effCoord[0], effCoord[1], lastRiverQueryCoord[0], lastRiverQueryCoord[1]) < 8) return;
-      lastRiverQueryCoord = effCoord;
-      try {
-        const [lon, lat] = effCoord;
-        const q = `[out:json][timeout:6];way["waterway"="river"]["name"](around:3500,${lat},${lon});out center 4;`;
-        const res = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", body: q });
-        if (!res.ok) return;
-        const data = await res.json();
-        const seen = new Set();
-        overpassRiverSpots = (data.elements || [])
-          .filter(el => el.tags && el.tags.name && !seen.has(el.tags.name) && seen.add(el.tags.name))
-          .map(el => ({
-            id: `osm-river-${el.id}`,
-            scope: "spot",
-            category: "Terrain",
-            title: `${el.tags.name} Crossing`,
-            hook: `Crossing the ${el.tags.name}`,
-            detail: "Auto-detected named river crossing along your track.",
-            point: [el.center ? el.center.lon : lon, el.center ? el.center.lat : lat],
-            isFallback: true
-          }));
-      } catch (e) {}
+ let offlineCrossings = [];
+    let prevCoveredKm = null;
+
+    function formatCrossingText(item, phase) {
+      const name = item.n || item.title || "";
+      const type = item.t || "river";
+      let label = name;
+
+      if (type === "river" && item.b) {
+        const baseRiver = name.replace(/\b(river|nadi|nalla|nala|canal)\b/gi, "").trim().toLowerCase();
+        const bridgeClean = item.b.trim();
+        const isGeneric = /^(railway\s*bridge|rail\s*bridge|bridge(\s*no\.?\s*\d+)?)$/i.test(bridgeClean);
+        const isDuplicate = baseRiver && bridgeClean.toLowerCase().includes(baseRiver);
+        if (!isGeneric && !isDuplicate) label = `${name} · ${bridgeClean}`;
+      }
+
+      if (phase === "approaching") {
+        if (type === "river") return `Approaching the ${label}`;
+        return `Approaching ${label}`;
+      }
+      if (type === "tunnel") return `Inside ${label}`;
+      if (type === "lake") return `Passing beside ${label}`;
+      if (type === "river") return `Crossing the ${label}`;
+      return `Crossing ${label}`;
     }
 
     function evaluateAllDispatches() {
@@ -2643,6 +2643,7 @@
       const effCoord = getEffectiveCoord();
       const coveredKm = (plan && effCoord) ? projectPointOntoRoute(effCoord, plan.coords, plan.cumDist).alongKm : 0;
       const routeCorridorId = activeJourney ? classifyCorridor(activeJourney).id : null;
+      const nowMs = Date.now();
 
       const crossingNow = [];
       const comingUp = [];
@@ -2653,83 +2654,170 @@
       const activeBorder = updateStateBorderFlash(effCoord, coveredKm);
       if (activeBorder) stripPool.push({ ...activeBorder, priorityRank: 0 });
 
-      const allItems = [...curatedDispatches, ...overpassRiverSpots];
-      for (const raw of allItems) {
-        const d = { ...raw, category: raw.category === "Kings" ? "History" : raw.category, scope: raw.scope || "region" };
+      // 1. Collect curated crossings first so they can override generic offline pins
+      const curatedCrossingAlongKms = [];
 
-        // Strictly exclude off-corridor dispatches
-        const onCorridor = !routeCorridorId || !Array.isArray(d.corridors) || d.corridors.includes(routeCorridorId);
-        const nearTrack = (plan && d.point) ? distToCorridorKm(d.point, plan.coords) <= 35 : false;
-        if (!onCorridor && !nearTrack) continue;
+      for (const raw of curatedDispatches) {
+        const scope = raw.scope === "spot" ? "crossing" : (raw.scope || "region");
+        const d = { ...raw, category: raw.category === "Kings" ? "History" : raw.category, scope };
 
         if (d.scope === "corridor") {
-          alongThisLine.push({ ...d, status: "alongThisLine", sourceLabel: "Along This Line" });
+          const onCorridor = !routeCorridorId || !Array.isArray(d.corridors) || d.corridors.includes(routeCorridorId);
+          if (onCorridor) alongThisLine.push({ ...d, status: "alongThisLine", sourceLabel: "Along This Line" });
           continue;
         }
-        if (!d.point) continue;
 
-        const alongKm = plan ? projectPointOntoRoute(d.point, plan.coords, plan.cumDist).alongKm : null;
-        const dist = effCoord ? haversineKm(effCoord[0], effCoord[1], d.point[0], d.point[1]) : null;
-        const st = dispatchTracker[d.id] || { minDist: Infinity, enteredAtKm: null, cleared: false };
-        if (dist !== null) st.minDist = Math.min(st.minDist, dist);
+        // Support either a single `point` or multiple `points` (e.g. two bridges on different lines)
+        const pts = Array.isArray(d.points) && d.points.length ? d.points : (d.point ? [d.point] : []);
+        if (!pts.length) continue;
 
-        if (d.scope === "spot") {
-          if (dist !== null && dist <= 1.5) {
-            const card = { ...d, dist, status: "crossingNow", sourceLabel: "Crossing now" };
+        // Pick the point closest to this train's track
+        let bestPt = pts[0];
+        let bestTrackDist = plan ? distToCorridorKm(pts[0], plan.coords) : Infinity;
+        if (plan && pts.length > 1) {
+          for (const pt of pts) {
+            const td = distToCorridorKm(pt, plan.coords);
+            if (td < bestTrackDist) { bestTrackDist = td; bestPt = pt; }
+          }
+        }
+
+        const alongKm = plan ? projectPointOntoRoute(bestPt, plan.coords, plan.cumDist).alongKm : null;
+        const dist = effCoord ? haversineKm(effCoord[0], effCoord[1], bestPt[0], bestPt[1]) : null;
+        const st = dispatchTracker[d.id] || { enteredAtKm: null, crossedAtMs: null, cleared: false };
+
+        if (d.scope === "crossing") {
+          // Strict 500 m track-touch filter kills parallel-line bleed
+          if (plan && bestTrackDist > 0.5) continue;
+          if (alongKm !== null) curatedCrossingAlongKms.push(alongKm);
+
+          const lenKm = d.lengthM ? d.lengthM / 1000 : 0;
+          const startKm = alongKm !== null ? alongKm - (lenKm / 2) - (lenKm ? 0.1 : 0.15) : null;
+          const endKm = alongKm !== null ? alongKm + (lenKm / 2) + (lenKm ? 0.1 : 0.15) : null;
+
+          const jumpedOver = alongKm !== null && prevCoveredKm !== null && prevCoveredKm < alongKm && coveredKm >= alongKm;
+          const onSpan = alongKm !== null && effCoord && coveredKm >= startKm && coveredKm <= endKm;
+          if (jumpedOver && !st.crossedAtMs) st.crossedAtMs = nowMs;
+          const inHold = !lenKm && st.crossedAtMs && (nowMs - st.crossedAtMs <= 10000);
+
+          if (onSpan || inHold) {
+            const card = { ...d, point: bestPt, dist, alongKm, status: "crossingNow", sourceLabel: "Crossing now" };
             crossingNow.push(card);
-            stripPool.push({ ...card, priorityRank: d.isFallback ? 2 : 1 });
-          } else if (dist !== null && dist <= 5 && st.minDist > 1.5) {
-            const card = { ...d, dist, status: "comingUp", sourceLabel: `Approaching in ${dist.toFixed(1)} km` };
+            stripPool.push({ ...card, priorityRank: 1 });
+          } else if (alongKm !== null && effCoord && coveredKm >= startKm - 4.0 && coveredKm < startKm) {
+            const approachHook = `Approaching ${d.title}`;
+            const card = { ...d, point: bestPt, dist, alongKm, status: "comingUp", sourceLabel: "Approaching" };
             comingUp.push(card);
-            stripPool.push({ ...card, hook: `Approaching in ${dist.toFixed(1)} km — ${d.title}`, priorityRank: 2 });
-          } else if ((st.minDist <= 1.5 && dist > 2) || (alongKm !== null && effCoord && alongKm < coveredKm - 2)) {
+            stripPool.push({ ...card, hook: approachHook, priorityRank: 2 });
+          } else if (alongKm !== null && effCoord && coveredKm > endKm) {
             st.cleared = true;
-            passed.push({ ...d, dist, status: "passed", sourceLabel: "Passed" });
+            passed.push({ ...d, point: bestPt, dist, alongKm, status: "passed", sourceLabel: "Passed" });
           } else {
-            const rem = (alongKm !== null && effCoord) ? Math.max(1, Math.round(alongKm - coveredKm)) : (dist ? Math.round(dist) : null);
-            comingUp.push({ ...d, dist, status: "comingUp", sourceLabel: rem ? `In ${rem} km` : "Coming Up" });
+            const rem = (alongKm !== null && effCoord) ? Math.max(1, Math.round(alongKm - coveredKm)) : null;
+            comingUp.push({ ...d, point: bestPt, dist, alongKm, status: "comingUp", sourceLabel: rem ? `In ${rem} km` : "Coming Up" });
+          }
+        } else if (d.scope === "landmark") {
+          if (plan && bestTrackDist > 12) continue;
+          if (dist !== null && dist <= 12) {
+            const card = { ...d, point: bestPt, dist, alongKm, status: "crossingNow", sourceLabel: "Nearby landmark" };
+            crossingNow.push(card);
+            stripPool.push({ ...card, priorityRank: 3 });
+          } else if (alongKm !== null && effCoord && alongKm < coveredKm - 12) {
+            passed.push({ ...d, point: bestPt, dist, alongKm, status: "passed", sourceLabel: "Passed" });
+          } else {
+            const rem = (alongKm !== null && effCoord) ? Math.max(1, Math.round(alongKm - coveredKm)) : null;
+            comingUp.push({ ...d, point: bestPt, dist, alongKm, status: "comingUp", sourceLabel: rem ? `In ${rem} km` : "Coming Up" });
           }
         } else {
-          // region scope: fires once on entry for first 8 km, then retires from teaser strip
-          // Smart radius: macro-regions get up to 55 km; city/town entries cap at 25 km
-          const isMacroRegion = /\b(belt|plateau|valley|plains|doab|coast|corridor|ghats|hills|basin|delta|traps|ravines|heartland|region|desert|forest)\b/i.test(`${d.title} ${d.hook}`);
-          const maxAllowedR = isMacroRegion ? 55 : 25;
-          const entryR = Math.min(d.radiusKm || maxAllowedR, maxAllowedR);
+          // city (max 25 km) or region (full radiusKm, default 55 km)
+          const isRegion = d.scope === "region";
+          const entryR = isRegion ? (d.radiusKm || 55) : Math.min(d.radiusKm || 25, 25);
+          const onCorridor = !routeCorridorId || !Array.isArray(d.corridors) || d.corridors.includes(routeCorridorId);
+          if (!onCorridor && bestTrackDist > entryR) continue;
+
           if (dist !== null && dist <= entryR && st.enteredAtKm === null) {
             st.enteredAtKm = coveredKm;
           }
-          const inRegionKm = st.enteredAtKm !== null ? Math.abs(coveredKm - st.enteredAtKm) : Infinity;
-          if (inRegionKm <= 8) {
-            const card = { ...d, dist, status: "crossingNow", sourceLabel: isMacroRegion ? "Entering region" : "Passing through" };
+          const inZoneKm = st.enteredAtKm !== null ? Math.abs(coveredKm - st.enteredAtKm) : Infinity;
+
+          if (dist !== null && dist <= entryR) {
+            const card = { ...d, point: bestPt, dist, alongKm, status: "crossingNow", sourceLabel: isRegion ? "In region" : "Passing through" };
             crossingNow.push(card);
-            stripPool.push({ ...card, priorityRank: isMacroRegion ? 3 : 2.5 });
-          } else if (st.enteredAtKm !== null || (alongKm !== null && effCoord && alongKm < coveredKm - 15)) {
-            passed.push({ ...d, dist, status: "passed", sourceLabel: "Passed" });
+            // Retire from teaser strip after 8 km, but keep in Explore -> Now
+            if (inZoneKm <= 8) {
+              stripPool.push({ ...card, priorityRank: isRegion ? 4.5 : 4 });
+            }
+          } else if (st.enteredAtKm !== null || (alongKm !== null && effCoord && alongKm < coveredKm - entryR)) {
+            passed.push({ ...d, point: bestPt, dist, alongKm, status: "passed", sourceLabel: "Passed" });
           } else {
             const rem = (alongKm !== null && effCoord) ? Math.max(1, Math.round(alongKm - coveredKm)) : null;
-            comingUp.push({ ...d, dist, status: "comingUp", sourceLabel: rem ? `In ${rem} km` : "Coming Up" });
+            comingUp.push({ ...d, point: bestPt, dist, alongKm, status: "comingUp", sourceLabel: rem ? `In ${rem} km` : "Coming Up" });
           }
         }
+
         dispatchTracker[d.id] = st;
       }
 
-      // Spot always overrides region on the teaser strip
-      const hasHighPriority = stripPool.some(s => s.priorityRank <= 2);
-      const finalStripPool = hasHighPriority ? stripPool.filter(s => s.priorityRank <= 2) : stripPool;
-      finalStripPool.sort((a, b) => a.priorityRank - b.priorityRank || (a.dist || 0) - (b.dist || 0));
+      // 2. Offline OSM crossings (rivers, bridges, tunnels, lakes)
+      if (plan && offlineCrossings.length) {
+        for (let i = 0; i < offlineCrossings.length; i++) {
+          const item = offlineCrossings[i];
+          if (!item.p || distToCorridorKm(item.p, plan.coords) > 0.5) continue;
+
+          const alongKm = projectPointOntoRoute(item.p, plan.coords, plan.cumDist).alongKm;
+          // Suppress generic pin if a curated crossing story exists within 500 m
+          if (curatedCrossingAlongKms.some(ck => Math.abs(ck - alongKm) <= 0.5)) continue;
+
+          const id = `osm-x-${i}`;
+          const st = dispatchTracker[id] || { crossedAtMs: null };
+          const lenKm = item.m ? item.m / 1000 : 0;
+          const startKm = alongKm - (lenKm / 2) - (lenKm ? 0.1 : 0.15);
+          const endKm = alongKm + (lenKm / 2) + (lenKm ? 0.1 : 0.15);
+
+          const jumpedOver = prevCoveredKm !== null && prevCoveredKm < alongKm && coveredKm >= alongKm;
+          const onSpan = effCoord && coveredKm >= startKm && coveredKm <= endKm;
+          if (jumpedOver && !st.crossedAtMs) st.crossedAtMs = nowMs;
+          const inHold = !lenKm && st.crossedAtMs && (nowMs - st.crossedAtMs <= 10000);
+
+          if (onSpan || inHold) {
+            const hook = formatCrossingText(item, "crossing");
+            const card = { id, title: item.n, hook, scope: "crossing", category: "Terrain", point: item.p, alongKm, status: "crossingNow", sourceLabel: "Crossing now" };
+            crossingNow.push(card);
+            stripPool.push({ ...card, priorityRank: 1.5 });
+          } else if (effCoord && coveredKm >= startKm - 4.0 && coveredKm < startKm) {
+            const hook = formatCrossingText(item, "approaching");
+            const card = { id, title: item.n, hook, scope: "crossing", category: "Terrain", point: item.p, alongKm, status: "comingUp", sourceLabel: "Approaching" };
+            comingUp.push(card);
+            stripPool.push({ ...card, priorityRank: 2 });
+          }
+          dispatchTracker[id] = st;
+        }
+      }
+
+      if (effCoord && (prevCoveredKm === null || Math.abs(coveredKm - prevCoveredKm) > 0.001)) {
+        prevCoveredKm = coveredKm;
+      }
+
+      // Strict priority: only the highest active tier appears on the teaser strip
+      let finalStripPool = [];
+      if (stripPool.length) {
+        const topTier = Math.floor(Math.min(...stripPool.map(s => s.priorityRank)));
+        finalStripPool = stripPool
+          .filter(s => Math.floor(s.priorityRank) === topTier)
+          .sort((a, b) => a.priorityRank - b.priorityRank || (a.dist || 0) - (b.dist || 0));
+      }
 
       return {
         stripWinner: finalStripPool[0] || null,
         stripItems: finalStripPool,
         stripOverflow: Math.max(0, finalStripPool.length - 1),
         crossingNow,
-        comingUp: comingUp.sort((a, b) => (a.dist || 9999) - (b.dist || 9999)),
+        comingUp: comingUp.sort((a, b) => (a.alongKm ?? 99999) - (b.alongKm ?? 99999)),
         passed,
         alongThisLine
       };
     }
 
-   let teaserCycleItems = [];
+    let teaserCycleItems = [];
     let teaserCycleKey = "";
     let teaserCycleIdx = 0;
     let teaserCycleTimer = null;
@@ -2757,9 +2845,6 @@
       const teaserEl = document.getElementById("crossingTeaser");
       const overflowEl = document.getElementById("teaserOverflow");
       if (overflowEl) overflowEl.style.display = "none";
-
-      const effCoord = getEffectiveCoord();
-      if (effCoord) maybeFetchOverpassRivers(effCoord);
 
       const { stripItems } = evaluateAllDispatches();
       if (!stripItems || stripItems.length === 0) {
@@ -2789,7 +2874,6 @@
         }
       }
     }
-
     const BLOCKED_MEDIA_RE = /(flag|coat_of_arms|emblem|seal|locator|map|outline|chart|district|signature|autograph|icon|logo|\.svg$)/i;
 
     function isWorthyWikiPhoto(category, thumb) {
