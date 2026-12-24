@@ -1663,6 +1663,13 @@
       } catch (err) {
         offlineCrossings = [];
       }
+     try {
+    const resF = await fetch("features.json");
+    if (!resF.ok) throw new Error("Missing features.json");
+    offlineFeatures = await resF.json();
+  } catch (err) {
+    offlineFeatures = [];
+  }
       renderCompanion();
     }
 
@@ -2562,7 +2569,72 @@
     let activeExploreTab = "now"; // strictly defaults to "now"
     let dispatchTracker = {};     // { [id]: { minDist, enteredAtKm, cleared } }
     let offlineCrossings = [];
+    let offlineFeatures = [];
     let prevCoveredKm = null;
+    // Pure-geometry Left / Right window calculator relative to train travel direction
+function getWindowSide(ptLonLat, routeCoords) {
+  if (!ptLonLat || !routeCoords || routeCoords.length < 2) return "";
+  const [px, py] = ptLonLat;
+  let bestIdx = 0, bestD2 = Infinity;
+  for (let i = 0; i < routeCoords.length; i++) {
+    const dx = routeCoords[i][0] - px;
+    const dy = routeCoords[i][1] - py;
+    const d2 = dx * dx + dy * dy;
+    if (d2 < bestD2) { bestD2 = d2; bestIdx = i; }
+  }
+  const i0 = Math.max(0, bestIdx - 1);
+  const i1 = Math.min(routeCoords.length - 1, bestIdx + 1);
+  const tx = routeCoords[i1][0] - routeCoords[i0][0];
+  const ty = routeCoords[i1][1] - routeCoords[i0][1];
+  const vx = px - routeCoords[bestIdx][0];
+  const vy = py - routeCoords[bestIdx][1];
+  const cross = tx * vy - ty * vx;
+  if (Math.abs(cross) < 1e-9) return "";
+  return cross > 0 ? "Left window" : "Right window";
+}
+
+function formatFeatureText(item, windowSide) {
+  const t = item.t || item.type || "";
+  const n = (item.n || item.name || "").trim();
+  const sideNote = windowSide ? ` · ${windowSide}` : "";
+
+  switch (t) {
+    case "border":
+      return { title: n || "State Border", hook: "State border" };
+    case "intl_border":
+      return { title: n ? `Near ${n}` : "Near International Border", hook: "Borderland stretch" };
+    case "tropic":
+      return { title: "Crossing the Tropic of Cancer", hook: "23°26'N latitude" };
+    case "viaduct": {
+      const span = item.len || item.m;
+      return { title: n ? `Crossing ${n}` : "Crossing Railway Viaduct", hook: span ? `${span} m elevated span` : "Elevated railway span" };
+    }
+    case "pass":
+      return { title: n ? `Crossing ${n}` : "Crossing Mountain Pass", hook: "Mountain pass" };
+    case "park":
+      return { title: n ? `Along ${n}` : "Along Wildlife Corridor", hook: "Protected forest corridor" };
+    case "coast":
+      return { title: n ? `Along ${n}` : "Along the Coast", hook: `Coastal stretch${sideNote}` };
+    case "wetland":
+      return { title: n ? `Along ${n}` : "Along Wetlands", hook: "Backwater & marsh belt" };
+    case "estate":
+      return { title: n ? `Along ${n}` : "Along Tea & Coffee Estates", hook: "Plantation belt" };
+    case "desert":
+      return { title: n ? `Along ${n}` : "Along Arid Stretch", hook: "Arid landscape" };
+    case "ghat":
+      return { title: n ? `Through ${n}` : "Through a Ghat Section", hook: "Winding hill track" };
+    case "waterfall":
+      return { title: n ? `Passing ${n}` : "Passing Waterfall", hook: `Waterfall${sideNote}` };
+    case "peak": {
+      const ele = item.ele || item.h;
+      return { title: n ? `Passing ${n}` : "Passing Peak", hook: (ele ? `${ele} m` : "Peak in view") + sideNote };
+    }
+    case "heritage":
+      return { title: n ? `Passing ${n}` : "Passing Trackside Heritage", hook: `Trackside heritage${sideNote}` };
+    default:
+      return { title: n || "Trackside Feature", hook: "" };
+  }
+}
 
     function formatCrossingText(item, phase) {
       const name = item.n || item.title || "";
@@ -2739,7 +2811,57 @@
           dispatchTracker[id] = st;
         }
       }
+// 3. Offline features (state borders, ghats, parks, viaducts, heritage, peaks, etc.)
+  if (plan && offlineFeatures.length) {
+    const windowTypes = new Set(["coast", "waterfall", "peak", "heritage"]);
+    const crossingTypes = new Set(["border", "tropic", "viaduct", "pass"]);
 
+    for (let i = 0; i < offlineFeatures.length; i++) {
+      const item = offlineFeatures[i];
+      const pt = item.p || (item.lon != null && item.lat != null ? [item.lon, item.lat] : null);
+      if (!pt) continue;
+
+      const t = item.t || item.type || "";
+      const maxCorridorKm = crossingTypes.has(t) ? 0.5 : (t === "peak" || t === "intl_border" ? 2.0 : 1.0);
+      if (distToCorridorKm(pt, plan.coords) > maxCorridorKm) continue;
+
+      const alongKm = projectPointOntoRoute(pt, plan.coords, plan.cumDist).alongKm;
+      if (t !== "border" && curatedCrossingAlongKms.some(ck => Math.abs(ck - alongKm) <= 0.5)) continue;
+
+      const id = `feat-${i}`;
+      const st = dispatchTracker[id] || { crossedAtMs: null };
+      const lenKm = (item.len || item.m) ? (item.len || item.m) / 1000 : 0;
+      const halfWin = crossingTypes.has(t) ? 0.45 : (windowTypes.has(t) ? 0.85 : 0.6);
+      const startKm = alongKm - (lenKm / 2) - halfWin;
+      const endKm = alongKm + (lenKm / 2) + halfWin;
+
+      const jumpedOver = prevCoveredKm !== null && prevCoveredKm < alongKm && coveredKm >= alongKm;
+      const onSpan = effCoord && coveredKm >= startKm && coveredKm <= endKm;
+      if (jumpedOver && !st.crossedAtMs) {
+        st.crossedAtMs = nowMs;
+        dispatchTracker[id] = st;
+      }
+      const inHold = !lenKm && st.crossedAtMs && (nowMs - st.crossedAtMs <= 10000);
+
+      if (onSpan || inHold) {
+        const side = windowTypes.has(t) ? getWindowSide(pt, plan.coords) : "";
+        const { title, hook } = formatFeatureText(item, side);
+        const card = {
+          id,
+          title,
+          hook,
+          scope: "crossing",
+          category: t === "border" ? "Border" : "Terrain",
+          point: pt,
+          alongKm,
+          sourceLabel: "Logbook"
+        };
+        crossingNow.push(card);
+        const priorityRank = t === "border" ? 0.5 : (crossingTypes.has(t) ? 1.2 : 1.8);
+        stripPool.push({ ...card, priorityRank });
+      }
+    }
+  }
       if (effCoord && (prevCoveredKm === null || Math.abs(coveredKm - prevCoveredKm) > 0.001)) {
         prevCoveredKm = coveredKm;
       }
