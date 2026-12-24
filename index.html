@@ -2600,39 +2600,41 @@ function formatFeatureText(item, windowSide) {
 
   switch (t) {
     case "border":
-      return { title: n || "State Border", hook: "State border" };
+      return { title: n || "State Border", hook: n || "State Border" };
     case "intl_border":
-      return { title: n ? `Near ${n}` : "Near International Border", hook: "Borderland stretch" };
+      return { title: n || "International Border", hook: n ? `Near ${n}` : "Near International Border" };
     case "tropic":
-      return { title: "Crossing the Tropic of Cancer", hook: "23°26'N latitude" };
+      return { title: "Tropic of Cancer", hook: "Crossing the Tropic of Cancer · 23°26'N" };
     case "viaduct": {
       const span = item.len || item.m;
-      return { title: n ? `Crossing ${n}` : "Crossing Railway Viaduct", hook: span ? `${span} m elevated span` : "Elevated railway span" };
+      const base = n ? `Crossing ${n}` : "Crossing Railway Viaduct";
+      return { title: n || "Railway Viaduct", hook: span ? `${base} · ${span} m` : base };
     }
     case "pass":
-      return { title: n ? `Crossing ${n}` : "Crossing Mountain Pass", hook: "Mountain pass" };
+      return { title: n || "Mountain Pass", hook: n ? `Crossing ${n}` : "Crossing Mountain Pass" };
     case "park":
-      return { title: n ? `Along ${n}` : "Along Wildlife Corridor", hook: "Protected forest corridor" };
+      return { title: n || "Wildlife Corridor", hook: n ? `Along ${n}` : "Along Wildlife Corridor" };
     case "coast":
-      return { title: n ? `Along ${n}` : "Along the Coast", hook: `Coastal stretch${sideNote}` };
+      return { title: n || "Coast", hook: (n ? `Along ${n}` : "Along the Coast") + sideNote };
     case "wetland":
-      return { title: n ? `Along ${n}` : "Along Wetlands", hook: "Backwater & marsh belt" };
+      return { title: n || "Wetlands", hook: n ? `Along ${n}` : "Along Wetlands" };
     case "estate":
-      return { title: n ? `Along ${n}` : "Along Tea & Coffee Estates", hook: "Plantation belt" };
+      return { title: n || "Tea & Coffee Estates", hook: n ? `Along ${n}` : "Along Tea & Coffee Estates" };
     case "desert":
-      return { title: n ? `Along ${n}` : "Along Arid Stretch", hook: "Arid landscape" };
+      return { title: n || "Arid Stretch", hook: n ? `Along ${n}` : "Along Arid Stretch" };
     case "ghat":
-      return { title: n ? `Through ${n}` : "Through a Ghat Section", hook: "Winding hill track" };
+      return { title: n || "Ghat Section", hook: n ? `Through ${n}` : "Through a Ghat Section" };
     case "waterfall":
-      return { title: n ? `Passing ${n}` : "Passing Waterfall", hook: `Waterfall${sideNote}` };
+      return { title: n || "Waterfall", hook: (n ? `Passing ${n}` : "Passing Waterfall") + sideNote };
     case "peak": {
       const ele = item.ele || item.h;
-      return { title: n ? `Passing ${n}` : "Passing Peak", hook: (ele ? `${ele} m` : "Peak in view") + sideNote };
+      const base = n ? `Passing ${n}` : "Passing Peak";
+      return { title: n || "Peak", hook: base + (ele ? ` · ${ele} m` : "") + sideNote };
     }
     case "heritage":
-      return { title: n ? `Passing ${n}` : "Passing Trackside Heritage", hook: `Trackside heritage${sideNote}` };
+      return { title: n || "Trackside Heritage", hook: (n ? `Passing ${n}` : "Passing Trackside Heritage") + sideNote };
     default:
-      return { title: n || "Trackside Feature", hook: "" };
+      return { title: n || "Trackside Feature", hook: n || "Trackside Feature" };
   }
 }
 
@@ -2835,7 +2837,7 @@ function formatFeatureText(item, windowSide) {
       const startKm = alongKm - (lenKm / 2) - halfWin;
       const endKm = alongKm + (lenKm / 2) + halfWin;
 
-      const jumpedOver = prevCoveredKm !== null && prevCoveredKm < alongKm && coveredKm >= alongKm;
+      const jumpedOver = !manualPositionCoord && prevCoveredKm !== null && (coveredKm - prevCoveredKm) < 5 && prevCoveredKm < alongKm && coveredKm >= alongKm;
       const onSpan = effCoord && coveredKm >= startKm && coveredKm <= endKm;
       if (jumpedOver && !st.crossedAtMs) {
         st.crossedAtMs = nowMs;
