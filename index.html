@@ -2792,7 +2792,7 @@ function formatFeatureText(item, windowSide) {
           const startKm = alongKm - (lenKm / 2) - (lenKm ? 0.1 : 0.15);
           const endKm = alongKm + (lenKm / 2) + (lenKm ? 0.1 : 0.15);
 
-          const jumpedOver = prevCoveredKm !== null && prevCoveredKm < alongKm && coveredKm >= alongKm;
+          const jumpedOver = !manualPositionCoord && prevCoveredKm !== null && (coveredKm - prevCoveredKm) < 5 && prevCoveredKm < alongKm && coveredKm >= alongKm;
           const onSpan = effCoord && coveredKm >= startKm && coveredKm <= endKm;
           if (jumpedOver && !st.crossedAtMs) st.crossedAtMs = nowMs;
           const inHold = !lenKm && st.crossedAtMs && (nowMs - st.crossedAtMs <= 10000);
