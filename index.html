@@ -660,6 +660,21 @@
   border-color: #a7f3d0;
   border-left-color: #059669;
 }
+    .teaser-strip.infra-flash {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  border-left-color: #475569;
+}
+.teaser-strip.heritage-flash {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  border-left-color: #be123c;
+}
+.teaser-strip.geo-flash {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+  border-left-color: #7c3aed;
+}
     .teaser-line { flex: 1; transition: opacity 0.35s ease; }
     .teaser-line.fading { opacity: 0; }
     .teaser-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
@@ -2881,6 +2896,7 @@ function formatFeatureText(item, windowSide) {
           hook,
           scope: "crossing",
           category: t === "border" ? "Border" : "Terrain",
+          featType: t,
           point: pt,
           alongKm,
           sourceLabel: "Logbook"
@@ -2927,12 +2943,20 @@ function formatFeatureText(item, windowSide) {
 
       const apply = () => {
     const idStr = String(item.id || "");
+    const ft = item.featType || "";
+
     const isBorder = item.scope === "border" || item.category === "Border";
-    const isRiver = !isBorder && idStr.startsWith("osm-x-");
-    const isFeature = !isBorder && idStr.startsWith("feat-");
+    const isRiver = !isBorder && (idStr.startsWith("osm-x-") || ft === "coast" || ft === "waterfall");
+    const isInfra = !isBorder && (ft === "viaduct" || ft === "pass");
+    const isHeritage = !isBorder && ft === "heritage";
+    const isGeo = !isBorder && (ft === "tropic" || ft === "intl_border");
+    const isFeature = !isBorder && idStr.startsWith("feat-") && !isRiver && !isInfra && !isHeritage && !isGeo;
 
     teaserEl.classList.toggle("border-flash", isBorder);
     teaserEl.classList.toggle("river-flash", isRiver);
+    teaserEl.classList.toggle("infra-flash", isInfra);
+    teaserEl.classList.toggle("heritage-flash", isHeritage);
+    teaserEl.classList.toggle("geo-flash", isGeo);
     teaserEl.classList.toggle("feature-flash", isFeature);
 
     teaserText.textContent = isBorder
