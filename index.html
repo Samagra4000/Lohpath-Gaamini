@@ -2875,18 +2875,10 @@ function formatFeatureText(item, windowSide) {
     if (typeof poly[0][0] === "number") return pointInRing(pt, poly);
     return poly.some(ring => pointInRing(pt, ring));
   };
-  const getPolyRouteSpan = (item, coords, cumDist) => {
-    const key = `${coords.length}:${coords[0][0].toFixed(3)},${coords[coords.length - 1][0].toFixed(3)}`;
-    if (item._polySpanKey === key) return item._polySpan;
-    const rings = typeof item.poly[0][0] === "number" ? [item.poly] : item.poly;
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const r of rings) for (const p of r) {
-      if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
-      if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
-    }
-    let firstKm = null, lastKm = null;
+  let firstKm = null, lastKm = null;
     for (let k = 0; k < coords.length; k++) {
-      const c = coords[k];
+      const raw = coords[k];
+      const c = raw[0] < 45 ? [raw[1], raw[0]] : raw;
       if (c[0] < minX || c[0] > maxX || c[1] < minY || c[1] > maxY) continue;
       if (pointInPoly(c, item.poly)) {
         if (firstKm === null) firstKm = cumDist[k];
