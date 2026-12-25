@@ -2824,7 +2824,12 @@ function formatFeatureText(item, windowSide) {
       if (plan && offlineCrossings.length) {
         for (let i = 0; i < offlineCrossings.length; i++) {
           const item = offlineCrossings[i];
-          if (!item.p || distToCorridorKm(item.p, plan.coords) > 0.5) continue;
+          if (!item.p) continue;
+      const gpsDistKm = (!manualPositionCoord && effCoord)
+        ? Math.hypot((effCoord[0] - item.p[0]) * 111.32 * Math.cos(item.p[1] * Math.PI / 180), (effCoord[1] - item.p[1]) * 111.32)
+        : Infinity;
+      const liveDirectHit = gpsDistKm <= Math.max(0.35, ((item.m || 0) / 2000) + 0.15);
+      if (!liveDirectHit && distToCorridorKm(item.p, plan.coords) > 0.5) continue;
 
           const alongKm = projectPointOntoRoute(item.p, plan.coords, plan.cumDist).alongKm;
           // Suppress generic pin if a curated crossing story exists within 500 m
@@ -2837,7 +2842,7 @@ function formatFeatureText(item, windowSide) {
           const endKm = alongKm + (lenKm / 2) + (lenKm ? 0.1 : 0.15);
 
           const jumpedOver = !manualPositionCoord && prevCoveredKm !== null && (coveredKm - prevCoveredKm) < 5 && prevCoveredKm < alongKm && coveredKm >= alongKm;
-          const onSpan = effCoord && coveredKm >= startKm && coveredKm <= endKm;
+          const onSpan = liveDirectHit || (effCoord && coveredKm >= startKm && coveredKm <= endKm);
           if (jumpedOver && !st.crossedAtMs) st.crossedAtMs = nowMs;
           const inHold = !lenKm && st.crossedAtMs && (nowMs - st.crossedAtMs <= 10000);
 
