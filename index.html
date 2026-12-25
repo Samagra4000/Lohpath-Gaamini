@@ -2912,7 +2912,7 @@ function formatFeatureText(item, windowSide) {
       const st = dispatchTracker[id] || { crossedAtMs: null };
       const hasPoly = Array.isArray(item.poly) && item.poly.length > 0;
 
-      let alongKm, startKm, endKm, inPolyNow = false;
+      let alongKm, startKm, endKm, lenKm = 0, inPolyNow = false;
       if (hasPoly) {
         inPolyNow = !!(effCoord && pointInPoly(effCoord, item.poly));
         const span = getPolyRouteSpan(item, plan.coords, plan.cumDist);
@@ -2925,7 +2925,7 @@ function formatFeatureText(item, windowSide) {
         if (distToCorridorKm(pt, plan.coords) > maxCorridorKm) continue;
         alongKm = projectPointOntoRoute(pt, plan.coords, plan.cumDist).alongKm;
         if (t !== "border" && curatedCrossingAlongKms.some(ck => Math.abs(ck - alongKm) <= 0.5)) continue;
-        const lenKm = (item.len || item.m) ? (item.len || item.m) / 1000 : 0;
+        lenKm = (item.len || item.m) ? (item.len || item.m) / 1000 : 0;
         const halfWin = crossingTypes.has(t) ? 0.45 : (windowTypes.has(t) ? 0.85 : 0.6);
         startKm = alongKm - (lenKm / 2) - halfWin;
         endKm = alongKm + (lenKm / 2) + halfWin;
