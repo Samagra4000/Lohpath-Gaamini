@@ -2889,14 +2889,23 @@ function formatFeatureText(item, windowSide) {
         if (p[1] > maxY) maxY = p[1];
       }
     }
+    const norm = (raw) => (raw[0] < 45 ? [raw[1], raw[0]] : raw);
     let firstKm = null, lastKm = null;
-    for (let k = 0; k < coords.length; k++) {
-      const raw = coords[k];
-      const c = raw[0] < 45 ? [raw[1], raw[0]] : raw;
-      if (c[0] < minX || c[0] > maxX || c[1] < minY || c[1] > maxY) continue;
-      if (pointInPoly(c, item.poly)) {
-        if (firstKm === null) firstKm = cumDist[k];
-        lastKm = cumDist[k];
+    for (let k = 0; k < coords.length - 1; k++) {
+      const a = norm(coords[k]), b = norm(coords[k + 1]);
+      if (Math.max(a[0], b[0]) < minX || Math.min(a[0], b[0]) > maxX ||
+          Math.max(a[1], b[1]) < minY || Math.min(a[1], b[1]) > maxY) continue;
+      const d0 = cumDist[k], d1 = cumDist[k + 1];
+      const steps = Math.max(1, Math.ceil((d1 - d0) / 0.5));
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const c = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        if (c[0] < minX || c[0] > maxX || c[1] < minY || c[1] > maxY) continue;
+        if (pointInPoly(c, item.poly)) {
+          const km = d0 + (d1 - d0) * t;
+          if (firstKm === null) firstKm = km;
+          lastKm = km;
+        }
       }
     }
     item._polySpanKey = key;
