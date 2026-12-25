@@ -2860,6 +2860,43 @@ function formatFeatureText(item, windowSide) {
           dispatchTracker[id] = st;
         }
       }
+      const pointInRing = (pt, ring) => {
+    let inside = false;
+    const x = pt[0], y = pt[1];
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  };
+  const pointInPoly = (pt, poly) => {
+    if (!pt || !poly || !poly.length) return false;
+    if (typeof poly[0][0] === "number") return pointInRing(pt, poly);
+    return poly.some(ring => pointInRing(pt, ring));
+  };
+  const getPolyRouteSpan = (item, coords, cumDist) => {
+    const key = `${coords.length}:${coords[0][0].toFixed(3)},${coords[coords.length - 1][0].toFixed(3)}`;
+    if (item._polySpanKey === key) return item._polySpan;
+    const rings = typeof item.poly[0][0] === "number" ? [item.poly] : item.poly;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const r of rings) for (const p of r) {
+      if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+    }
+    let firstKm = null, lastKm = null;
+    for (let k = 0; k < coords.length; k++) {
+      const c = coords[k];
+      if (c[0] < minX || c[0] > maxX || c[1] < minY || c[1] > maxY) continue;
+      if (pointInPoly(c, item.poly)) {
+        if (firstKm === null) firstKm = cumDist[k];
+        lastKm = cumDist[k];
+      }
+    }
+    item._polySpanKey = key;
+    item._polySpan = firstKm !== null ? { startKm: firstKm, endKm: lastKm } : null;
+    return item._polySpan;
+  };
 // 3. Offline features (state borders, ghats, parks, viaducts, heritage, peaks, etc.)
   if (plan && offlineFeatures.length) {
     const windowTypes = new Set(["coast", "waterfall", "peak", "heritage"]);
@@ -2871,21 +2908,31 @@ function formatFeatureText(item, windowSide) {
       if (!pt) continue;
 
       const t = item.t || item.type || "";
-      const maxCorridorKm = crossingTypes.has(t) ? 0.5 : (t === "peak" || t === "intl_border" ? 2.0 : 1.0);
-      if (distToCorridorKm(pt, plan.coords) > maxCorridorKm) continue;
-
-      const alongKm = projectPointOntoRoute(pt, plan.coords, plan.cumDist).alongKm;
-      if (t !== "border" && curatedCrossingAlongKms.some(ck => Math.abs(ck - alongKm) <= 0.5)) continue;
-
       const id = `feat-${i}`;
       const st = dispatchTracker[id] || { crossedAtMs: null };
-      const lenKm = (item.len || item.m) ? (item.len || item.m) / 1000 : 0;
-      const halfWin = crossingTypes.has(t) ? 0.45 : (windowTypes.has(t) ? 0.85 : 0.6);
-      const startKm = alongKm - (lenKm / 2) - halfWin;
-      const endKm = alongKm + (lenKm / 2) + halfWin;
+      const hasPoly = Array.isArray(item.poly) && item.poly.length > 0;
+
+      let alongKm, startKm, endKm, inPolyNow = false;
+      if (hasPoly) {
+        inPolyNow = !!(effCoord && pointInPoly(effCoord, item.poly));
+        const span = getPolyRouteSpan(item, plan.coords, plan.cumDist);
+        if (!inPolyNow && !span) continue;
+        startKm = span ? span.startKm : coveredKm;
+        endKm = span ? span.endKm : coveredKm;
+        alongKm = startKm;
+      } else {
+        const maxCorridorKm = crossingTypes.has(t) ? 0.5 : (t === "park" || t === "intl_border" ? 2.0 : 1.0);
+        if (distToCorridorKm(pt, plan.coords) > maxCorridorKm) continue;
+        alongKm = projectPointOntoRoute(pt, plan.coords, plan.cumDist).alongKm;
+        if (t !== "border" && curatedCrossingAlongKms.some(ck => Math.abs(ck - alongKm) <= 0.5)) continue;
+        const lenKm = (item.len || item.m) ? (item.len || item.m) / 1000 : 0;
+        const halfWin = crossingTypes.has(t) ? 0.45 : (windowTypes.has(t) ? 0.85 : 0.6);
+        startKm = alongKm - (lenKm / 2) - halfWin;
+        endKm = alongKm + (lenKm / 2) + halfWin;
+      }
 
       const jumpedOver = !manualPositionCoord && prevCoveredKm !== null && (coveredKm - prevCoveredKm) < 5 && prevCoveredKm < alongKm && coveredKm >= alongKm;
-      const onSpan = effCoord && coveredKm >= startKm && coveredKm <= endKm;
+      const onSpan = inPolyNow || (effCoord && coveredKm >= startKm && coveredKm <= endKm);
       if (jumpedOver && !st.crossedAtMs) {
         st.crossedAtMs = nowMs;
         dispatchTracker[id] = st;
