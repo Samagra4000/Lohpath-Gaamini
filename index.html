@@ -2875,7 +2875,21 @@ function formatFeatureText(item, windowSide) {
     if (typeof poly[0][0] === "number") return pointInRing(pt, poly);
     return poly.some(ring => pointInRing(pt, ring));
   };
-  let firstKm = null, lastKm = null;
+  const getPolyRouteSpan = (item, coords, cumDist) => {
+    if (!item.poly || !coords || !coords.length) return null;
+    const key = coords.length + ":" + coords[0] + ":" + coords[coords.length - 1];
+    if (item._polySpanKey === key && item._polySpan !== undefined) return item._polySpan;
+    const rings = typeof item.poly[0][0] === "number" ? [item.poly] : item.poly;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const ring of rings) {
+      for (const p of ring) {
+        if (p[0] < minX) minX = p[0];
+        if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minY) minY = p[1];
+        if (p[1] > maxY) maxY = p[1];
+      }
+    }
+    let firstKm = null, lastKm = null;
     for (let k = 0; k < coords.length; k++) {
       const raw = coords[k];
       const c = raw[0] < 45 ? [raw[1], raw[0]] : raw;
@@ -2950,7 +2964,7 @@ function formatFeatureText(item, windowSide) {
         stripPool.push({ ...card, priorityRank });
       }
     }
-  
+  }
       if (effCoord && (prevCoveredKm === null || Math.abs(coveredKm - prevCoveredKm) > 0.001)) {
         prevCoveredKm = coveredKm;
       }
