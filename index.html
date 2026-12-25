@@ -2876,7 +2876,7 @@ function formatFeatureText(item, windowSide) {
           sourceLabel: "Logbook"
         };
         crossingNow.push(card);
-        const priorityRank = t === "border" ? 0.5 : (crossingTypes.has(t) ? 1.2 : 1.8);
+       const priorityRank = t === "border" ? 0.5 : (t === "intl_border" ? 2.5 : (crossingTypes.has(t) ? 1.2 : 1.8));
         stripPool.push({ ...card, priorityRank });
       }
     }
