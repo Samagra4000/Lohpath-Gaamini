@@ -646,10 +646,20 @@
     /* Overhauled Teaser Strip + Overflow Badge */
     .teaser-strip { border-left-color: #d97706; }
     .teaser-strip.border-flash {
-      background: #eff6ff;
-      border-color: #93c5fd;
-      border-left-color: #2563eb;
-    }
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  border-left-color: #6366f1;
+}
+.teaser-strip.river-flash {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+  border-left-color: #0284c7;
+}
+.teaser-strip.feature-flash {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  border-left-color: #059669;
+}
     .teaser-line { flex: 1; transition: opacity 0.35s ease; }
     .teaser-line.fading { opacity: 0; }
     .teaser-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
@@ -2600,7 +2610,7 @@ function formatFeatureText(item, windowSide) {
 
   switch (t) {
     case "border":
-      return { title: n || "State Border", hook: n || "State Border" };
+      return { title: n || "State Border", hook: "State border" };
     case "intl_border": {
       const [lon, lat] = item.p || [];
       let country = "";
@@ -2916,10 +2926,20 @@ function formatFeatureText(item, windowSide) {
       if (!item) return;
 
       const apply = () => {
-        teaserEl.classList.toggle("border-flash", item.scope === "border");
-        teaserText.textContent = item.hook || item.title;
-        teaserText.classList.remove("fading");
-      };
+    const idStr = String(item.id || "");
+    const isBorder = item.scope === "border" || item.category === "Border";
+    const isRiver = !isBorder && idStr.startsWith("osm-x-");
+    const isFeature = !isBorder && idStr.startsWith("feat-");
+
+    teaserEl.classList.toggle("border-flash", isBorder);
+    teaserEl.classList.toggle("river-flash", isRiver);
+    teaserEl.classList.toggle("feature-flash", isFeature);
+
+    teaserText.textContent = isBorder
+      ? `${item.title} · State border`
+      : (item.hook || item.title);
+    teaserText.classList.remove("fading");
+  };
 
       if (animate) {
         teaserText.classList.add("fading");
