@@ -2601,8 +2601,20 @@ function formatFeatureText(item, windowSide) {
   switch (t) {
     case "border":
       return { title: n || "State Border", hook: n || "State Border" };
-    case "intl_border":
-      return { title: n || "International Border", hook: n ? `Near ${n}` : "Near International Border" };
+    case "intl_border": {
+      const [lon, lat] = item.p || [];
+      let country = "";
+      if (lon && lat) {
+        if (lon < 76.5) country = "Pakistan";
+        else if (lon >= 80 && lon <= 88.2 && lat >= 26.3) country = "Nepal";
+        else if (lon >= 88.7 && lon <= 92.2 && lat >= 26.68) country = "Bhutan";
+        else if (lon >= 87.9 && lon <= 92.8 && lat < 26.7) country = "Bangladesh";
+      }
+      return {
+        title: country ? `${country} Border` : "International Border",
+        hook: country ? `Near ${country} border` : "Near International Border"
+      };
+    }
     case "tropic":
       return { title: "Tropic of Cancer", hook: "Crossing the Tropic of Cancer · 23°26'N" };
     case "viaduct": {
